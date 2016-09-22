@@ -527,7 +527,7 @@ function add_to_mozconfig() {
 %endif
 
 #Disabled due to rhbz#1330898
-add_to_mozconfig "disable-ffmpeg"
+#add_to_mozconfig "disable-ffmpeg"
 
 #FIXME RTTI?? RHEL5/6
 # ac_add_options --enable-cpp-rtti
@@ -948,9 +948,16 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/libsoftokn3.chk
 %endif
 
+# Add in CentOS for ffmpeg
+%{mozappdir}/gmp-clearkey/0.1/clearkey.info
+%{mozappdir}/gmp-clearkey/0.1/libclearkey.so
+
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Sep 21 2016 Johnny Hughes <johnny@centos.org> - 45.4.0-1.el7.centos.plus
+- add back in ffmpeg
+
 * Wed Sep 21 2016 CentOS Sources <bugs@centos.org> - 45.4.0-1.el7.centos
 - CentOS default prefs
 
