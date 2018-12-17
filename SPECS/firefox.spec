@@ -1,16 +1,22 @@
+# Set for local builds only
+%global disable_toolsets  0
+
 # Use system nspr/nss? FIXME
 %global system_nss        1
 %define use_bundled_ffi   0
 %define use_bundled_python 1
+%define bundle_gnome_extension 0
 
 # Don't use system hunspell for now
 %global system_hunspell   0
 %global system_sqlite     0
+%global use_llvmts        1
 
 %if 0%{?rhel} > 6
 %global system_ffi        1
 %else
 %global system_ffi        0
+%global use_llvmts        0
 %endif
 %if 0%{?rhel} < 8
 %global use_dts           1
@@ -27,6 +33,12 @@
 %if 0%{?rhel} == 8
 %global rst_version       1.26
 %global llvm_version      6.0
+%endif
+
+%if 0%{?disable_toolsets}
+%global use_rustts        0
+%global use_dts           0
+%global use_llvmts        0
 %endif
 
 # Use system cairo?
@@ -127,8 +139,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.2.2
-Release:        2%{?pre_tag}%{?dist}
+Version:        60.4.0
+Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -140,7 +152,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20181002.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20181205.tar.xz
 %endif
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
@@ -179,6 +191,7 @@ Patch40:        build-aarch64-skia.patch
 Patch41:        build-debug-qcms.patch
 Patch43:        xulrunner-24.0-jemalloc-ppc.patch
 Patch44:        firefox-disable-dbus-remote.patch
+Patch45:        build-disable-elfhack.patch
 
 # Fedora/RHEL specific patches
 Patch215:        firefox-enable-addons.patch
@@ -194,8 +207,6 @@ Patch402:        mozilla-1196777.patch
 Patch406:        mozilla-256180.patch
 Patch413:        mozilla-1353817.patch
 Patch415:        mozilla-1436242.patch
-# Removing this patch could lead to deletion of passwords from user profile!
-Patch416:        mozilla-1475775-key3-revert.patch
 
 # Debian patches
 
@@ -246,16 +257,16 @@ BuildRequires:  devtoolset-%{dts_version}-gcc-c++
 BuildRequires:  devtoolset-%{dts_version}-gcc
 BuildRequires:  devtoolset-%{dts_version}-binutils
 BuildRequires:  devtoolset-%{dts_version}-libatomic-devel
-%if 0%{?rhel} == 7
+%if 0%{?use_llvmts}
 BuildRequires:  llvm-toolset-%{llvm_version}
 BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 %endif
 %if 0%{?use_rustts}
 BuildRequires:  rust-toolset-%{rst_version}-cargo
-BuildRequires:  rust-toolset-%{rst_version}-rust
+BuildRequires:  rust-toolset-%{rst_version}-rust >= 1.24
 %endif
-%if 0%{?rhel} == 8
+%if 0%{?use_llvmts}
 BuildRequires:  llvm-toolset-%{llvm_version}
 BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
@@ -377,6 +388,34 @@ This package contains results of tests executed during build.
 
 #---------------------------------------------------------------------
 
+%if %{?bundle_gnome_extension}
+%package        -n firefox-gnome-shell-extension
+%global         firefox_gnome_shell_addon_name addon-751081-latest.xpi
+Summary:        Support for managing GNOME Shell Extensions through web browsers
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+
+License:        GPLv3+
+URL:            https://wiki.gnome.org/Projects/GnomeShellIntegrationForChrome
+Source2:        https://addons.mozilla.org/firefox/downloads/latest/gnome-shell-integration/platform:2/%{firefox_gnome_shell_addon_name}
+
+Requires:       dbus
+Requires:       gnome-icon-theme
+Requires:       gnome-shell
+Requires:       hicolor-icon-theme
+Requires:       mozilla-filesystem
+Requires:       python3-gobject-base
+Requires:       python3-requests
+
+
+%description -n firefox-gnome-shell-extension
+Browser extension for Firefox and native host messaging connector that provides 
+integration with GNOME Shell and the corresponding extensions repository 
+https://extensions.gnome.org.
+
+%files -n firefox-gnome-shell-extension
+%{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
+%endif # bundle_gnome_extension
+
 %prep
 %setup -q -T -c -n python -a 100
 %setup -q -n %{tarballdir}
@@ -395,6 +434,9 @@ This package contains results of tests executed during build.
 %if 0%{?rhel} == 6
 %patch44 -p1 -b .disable-dbus-remote
 %endif
+%if 0%{?rhel} == 8
+%patch45 -p1 -b .disable-elfhack
+%endif
 
 %patch3  -p1 -b .arm
 %patch4  -p1 -b .build-mozconfig-fix
@@ -411,7 +453,6 @@ This package contains results of tests executed during build.
 # This needs to stay for the future releases
 %if 0%{?rhel} < 8
 %patch230 -p1 -b .1503632-nss
-%patch416 -R -p1 -b .1475775-key3-revert
 %endif
 
 #ARM run-time patch
@@ -1026,6 +1067,13 @@ sed -i -e "s/\[Crash Reporter\]/[Crash Reporter]\nEnabled=1/" %{buildroot}/%{moz
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozjs.so
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozalloc.so
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libxul.so
+
+%if %{bundle_gnome_extension}
+# Gnome extension
+%{__mkdir_p} %{buildroot}%{mozappdir}/distribution/extensions
+%{__cp} -p %{SOURCE2} %{buildroot}%{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
+chmod 644 %{buildroot}%{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
+%endif
 #---------------------------------------------------------------------
 
 
@@ -1151,6 +1199,15 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Dec  5 2018 Jan Horak <jhorak@redhat.com> - 60.4.0-1
+- Update to 60.4.0 ESR
+
+* Tue Dec  4 2018 Jan Horak <jhorak@redhat.com> - 60.3.0-2
+- Added firefox-gnome-shell-extension
+
+* Fri Oct 19 2018 Jan Horak <jhorak@redhat.com> - 60.3.0-1
+- Update to 60.3.0 ESR
+
 * Wed Oct 10 2018 Jan Horak <jhorak@redhat.com> - 60.2.2-2
 - Added patch for rhbz#1633932
 
