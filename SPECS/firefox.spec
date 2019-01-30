@@ -26,7 +26,9 @@
 %define use_bundled_python 0
 %endif
 
+%if 0%{?rhel} < 8
 %global use_rustts        1
+%endif
 %global dts_version       7
 %global rst_version       7
 %global llvm_version      7
@@ -139,8 +141,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.4.0
-Release:        1%{?pre_tag}%{?dist}
+Version:        60.5.0
+Release:        2%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -152,7 +154,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20181205.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190125.tar.xz
 %endif
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
@@ -190,7 +192,7 @@ Patch37:        build-jit-atomic-always-lucky.patch
 Patch40:        build-aarch64-skia.patch
 Patch41:        build-debug-qcms.patch
 Patch43:        xulrunner-24.0-jemalloc-ppc.patch
-Patch44:        firefox-disable-dbus-remote.patch
+#Patch44:        firefox-disable-dbus-remote.patch
 Patch45:        build-disable-elfhack.patch
 
 # Fedora/RHEL specific patches
@@ -201,6 +203,7 @@ Patch225:        mozilla-1005640-accept-lang.patch
 #ARM run-time patch
 Patch226:        rhbz-1354671.patch
 Patch230:        rhbz-1503632-nss.patch
+Patch231:        firefox-pipewire.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -262,6 +265,14 @@ BuildRequires:  llvm-toolset-%{llvm_version}
 BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 %endif
+
+%if 0%{?rhel} == 8
+BuildRequires:  cargo
+BuildRequires:  rust >= 1.24
+BuildRequires:  llvm >= %{llvm_version}
+BuildRequires:  llvm-devel >= %{llvm_version}
+BuildRequires:  clang >= %{llvm_version}
+%else
 %if 0%{?use_rustts}
 BuildRequires:  rust-toolset-%{rst_version}-cargo
 BuildRequires:  rust-toolset-%{rst_version}-rust >= 1.24
@@ -270,11 +281,17 @@ BuildRequires:  rust-toolset-%{rst_version}-rust >= 1.24
 BuildRequires:  llvm-toolset-%{llvm_version}
 BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
+%endif
+
 %if 0%{?use_bundled_python}
 #%if 0%{?rhel} == 6
 # Needed for Python in RHEL6
 BuildRequires:  openssl-devel
 #%endif
+%endif
+
+%if 0%{?rhel} == 8
+BuildRequires:  pipewire-devel
 %endif
 
 %if 0%{?bundle_gtk3}
@@ -403,9 +420,6 @@ Requires:       gnome-icon-theme
 Requires:       gnome-shell
 Requires:       hicolor-icon-theme
 Requires:       mozilla-filesystem
-Requires:       python3-gobject-base
-Requires:       python3-requests
-
 
 %description -n firefox-gnome-shell-extension
 Browser extension for Firefox and native host messaging connector that provides 
@@ -431,9 +445,9 @@ https://extensions.gnome.org.
 %endif
 %patch43 -p1 -b .jemalloc-ppc
 # Disable DBus remote on RHEL6 as it does not build here.
-%if 0%{?rhel} == 6
-%patch44 -p1 -b .disable-dbus-remote
-%endif
+#%if 0%{?rhel} == 6
+#%patch44 -p1 -b .disable-dbus-remote
+#%endif
 %if 0%{?rhel} == 8
 %patch45 -p1 -b .disable-elfhack
 %endif
@@ -445,9 +459,12 @@ https://extensions.gnome.org.
 
 # Fedora patches
 %patch215 -p1 -b .addons
-%patch219 -p2 -b .rhbz-1173156
+%patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
 %patch225 -p1 -b .1005640-accept-lang
+%if 0%{?rhel} == 8
+%patch231 -p1 -b .pipewire
+%endif
 
 # This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
 # This needs to stay for the future releases
@@ -810,6 +827,9 @@ MOZ_SMP_FLAGS=-j1
 export MOZ_MAKE_FLAGS="$MOZ_SMP_FLAGS"
 export MOZ_SERVICES_SYNC="1"
 export STRIP=/bin/true
+%if 0%{?rhel} == 8
+export LLVM_CONFIG=/usr/bin/llvm-config-64
+%endif
 ./mach build -v
 
 # create debuginfo for crash-stats.mozilla.com
@@ -908,7 +928,7 @@ desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE20}
 %{__rm} -rf %{buildroot}%{_bindir}/firefox
 %{__cat} %{SOURCE21} > %{buildroot}%{_bindir}/firefox
 %if 0%{?bundle_gtk3}
-sed -i -e 's|%RHEL_ENV_VARS%|export XDG_DATA_DIRS="$MOZ_LIB_DIR/firefox/bundled/share:/usr/share:$XDG_DATA_DIRS"|' %{buildroot}%{_bindir}/firefox
+sed -i -e 's|%RHEL_ENV_VARS%|export XDG_DATA_DIRS="$MOZ_LIB_DIR/firefox/bundled/share:/usr/share:$XDG_DATA_DIRS"\nexport FONTCONFIG_FILE="$MOZ_LIB_DIR/firefox/bundled/etc/fonts/fonts.conf"|' %{buildroot}%{_bindir}/firefox
 %else
 sed -i -e 's|%RHEL_ENV_VARS%||' %{buildroot}%{_bindir}/firefox
 %endif
@@ -1199,6 +1219,18 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri Jan 25 2019 Martin Stransky <stransky@redhat.com> - 60.5.0-2
+- Updated to 60.5.0 ESR build2
+
+* Tue Jan 22 2019 Martin Stransky <stransky@redhat.com> - 60.5.0-1
+- Updated to 60.5.0 ESR build1
+
+* Thu Jan 10 2019 Jan Horak <jhorak@redhat.com> - 60.4.0-3
+- Fixing fontconfig warnings (rhbz#1601475)
+
+* Wed Jan  9 2019 Jan Horak <jhorak@redhat.com> - 60.4.0-2
+- Added pipewire patch from Tomas Popela (rhbz#1664270)
+
 * Wed Dec  5 2018 Jan Horak <jhorak@redhat.com> - 60.4.0-1
 - Update to 60.4.0 ESR
 
