@@ -31,3 +31,5 @@ pref("network.negotiate-auth.trusted-uris", "https://");
 pref("security.use_sqldb", false);
 /* Use OS settings for UI language */
 pref("intl.locale.requested", "");
+/* See https://bugzilla.redhat.com/show_bug.cgi?id=1672424 */
+pref("storage.nfs_filesystem", true);
