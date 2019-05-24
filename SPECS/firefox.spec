@@ -157,7 +157,7 @@ Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-
 Source1:        firefox-langpacks-%{version}%{?pre_version}-20190213.tar.xz
 %endif
 Source10:       firefox-mozconfig
-Source12:       firefox-redhat-default-prefs.js
+Source12:       firefox-centos-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -211,6 +211,7 @@ Patch406:        mozilla-256180.patch
 Patch413:        mozilla-1353817.patch
 Patch415:        mozilla-1436242.patch
 
+Patch1000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 # Debian patches
 
 %if %{?system_nss}
@@ -486,6 +487,10 @@ https://extensions.gnome.org.
 # Patch for big endian platforms only
 %if 0%{?big_endian}
 %patch26 -p1 -b .icu
+%endif
+
+%ifarch %{arm}
+%patch1000 -p1 -b .mozilla-1238661
 %endif
 
 %{__rm} -f .mozconfig
@@ -828,7 +833,11 @@ export MOZ_MAKE_FLAGS="$MOZ_SMP_FLAGS"
 export MOZ_SERVICES_SYNC="1"
 export STRIP=/bin/true
 %if 0%{?rhel} == 8
+%ifarch %{arm}
+export LLVM_CONFIG=/usr/bin/llvm-config-32
+%else
 export LLVM_CONFIG=/usr/bin/llvm-config-64
+%endif
 %endif
 ./mach build -v
 
@@ -1219,6 +1228,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri May 24 2019 Pablo Greco <pgreco@centosproject.org> - 60.5.1-1
+- Manual CentOS Debranding
+
 * Wed Feb 13 2019 Jan Horak <jhorak@redhat.com> - 60.5.1-1
 - Update to 60.5.1 ESR
 
