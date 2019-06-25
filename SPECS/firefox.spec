@@ -141,7 +141,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.7.0
+Version:        60.7.2
 Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -154,7 +154,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190515.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190620.tar.xz
 %endif
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
@@ -1221,6 +1221,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Thu Jun 20 2019 Jan Horak <jhorak@redhat.com> - 60.7.2-1
+- Update to 60.7.2 ESR
+
+* Wed Jun 19 2019 Martin Stransky <stransky@redhat.com> - 60.7.1-1
+- Updated to 60.7.1 ESR
+
 * Wed May 15 2019 Martin Stransky <stransky@redhat.com> - 60.7.0-1
 - Updated to 60.7.0 ESR
 
