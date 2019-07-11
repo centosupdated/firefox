@@ -88,7 +88,7 @@
 # we're building against could bring us some broken dependencies from time to time.
 #%global nspr_build_version %(pkg-config --silence-errors --modversion nspr 2>/dev/null || echo 65536)
 %global nspr_build_version %{nspr_version}
-%global nss_version 3.36.0
+%global nss_version 3.36.8
 #%global nss_build_version %(pkg-config --silence-errors --modversion nss 2>/dev/null || echo 65536)
 %global nss_build_version %{nss_version}
 %endif
@@ -141,8 +141,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.7.2
-Release:        3%{?pre_tag}%{?dist}
+Version:        60.8.0
+Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -154,7 +154,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190620.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190703.tar.xz
 %endif
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
@@ -182,7 +182,7 @@ Source100:      https://www.python.org/ftp/python/%{bundled_python_version}/Pyth
 Patch3:         mozilla-build-arm.patch
 Patch4:         build-mozconfig-fix.patch
 Patch5:         build-gdk-version.patch
-Patch6:         build-nss-version.patch
+#Patch6:         build-nss-version.patch
 Patch26:        build-icu-big-endian.patch
 # Also fixes s390x: https://bugzilla.mozilla.org/show_bug.cgi?id=1376268
 Patch29:        build-big-endian.patch
@@ -456,7 +456,7 @@ https://extensions.gnome.org.
 %patch3  -p1 -b .arm
 %patch4  -p1 -b .build-mozconfig-fix
 %patch5  -p1 -b .gdk-version
-%patch6  -p1 -b .nss-version
+#%patch6  -p1 -b .nss-version
 
 # Fedora patches
 %patch215 -p1 -b .addons
