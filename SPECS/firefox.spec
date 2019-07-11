@@ -141,7 +141,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.7.2
+Version:        60.8.0
 Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -154,10 +154,10 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190620.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190703.tar.xz
 %endif
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -211,7 +211,7 @@ Patch402:        mozilla-1196777.patch
 Patch406:        mozilla-256180.patch
 Patch413:        mozilla-1353817.patch
 Patch415:        mozilla-1436242.patch
-Patch1000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+
 # Debian patches
 
 %if %{?system_nss}
@@ -488,10 +488,6 @@ https://extensions.gnome.org.
 # Patch for big endian platforms only
 %if 0%{?big_endian}
 %patch26 -p1 -b .icu
-%endif
-
-%ifarch %{arm}
-%patch1000 -p1 -b .mozilla-1238661
 %endif
 
 %{__rm} -f .mozconfig
@@ -1225,7 +1221,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu Jun 20 2019 Jan Horak <jhorak@redhat.com> - 60.7.2-1
+* Thu Jun 20 2019 Jan Horak <jhorak@redhat.com> - 60.7.2-3
 - Update to 60.7.2 ESR
 
 * Wed Jun 19 2019 Martin Stransky <stransky@redhat.com> - 60.7.1-1
