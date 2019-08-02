@@ -141,8 +141,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.6.1
-Release:        1%{?pre_tag}%{?dist}
+Version:        60.7.2
+Release:        3%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -154,10 +154,10 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190325.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190620.tar.xz
 %endif
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -204,6 +204,7 @@ Patch225:        mozilla-1005640-accept-lang.patch
 Patch226:        rhbz-1354671.patch
 Patch230:        rhbz-1503632-nss.patch
 Patch231:        firefox-pipewire.patch
+Patch232:        mozilla-526293.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -211,7 +212,6 @@ Patch406:        mozilla-256180.patch
 Patch413:        mozilla-1353817.patch
 Patch415:        mozilla-1436242.patch
 
-Patch1000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 # Debian patches
 
 %if %{?system_nss}
@@ -466,6 +466,7 @@ https://extensions.gnome.org.
 %if 0%{?rhel} == 8
 %patch231 -p1 -b .pipewire
 %endif
+%patch232 -p1 -b .mozilla-526293
 
 # This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
 # This needs to stay for the future releases
@@ -487,10 +488,6 @@ https://extensions.gnome.org.
 # Patch for big endian platforms only
 %if 0%{?big_endian}
 %patch26 -p1 -b .icu
-%endif
-
-%ifarch %{arm}
-%patch1000 -p1 -b .mozilla-1238661
 %endif
 
 %{__rm} -f .mozconfig
@@ -833,11 +830,7 @@ export MOZ_MAKE_FLAGS="$MOZ_SMP_FLAGS"
 export MOZ_SERVICES_SYNC="1"
 export STRIP=/bin/true
 %if 0%{?rhel} == 8
-%ifarch %{arm}
-export LLVM_CONFIG=/usr/bin/llvm-config-32
-%else
 export LLVM_CONFIG=/usr/bin/llvm-config-64
-%endif
 %endif
 ./mach build -v
 
@@ -1228,8 +1221,23 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Fri May 24 2019 Pablo Greco <pgreco@centosproject.org> - 60.6.1-1
-- Manual CentOS Branding  
+* Thu Jun 20 2019 Jan Horak <jhorak@redhat.com> - 60.7.2-3
+- Update to 60.7.2 ESR
+
+* Wed Jun 19 2019 Martin Stransky <stransky@redhat.com> - 60.7.1-1
+- Updated to 60.7.1 ESR
+
+* Wed May 15 2019 Martin Stransky <stransky@redhat.com> - 60.7.0-1
+- Updated to 60.7.0 ESR
+
+* Thu May 9 2019 Martin Stransky <stransky@redhat.com> - 60.6.3-1
+- Updated to 60.6.3 ESR
+
+* Tue May 7 2019 Martin Stransky <stransky@redhat.com> - 60.6.2-1
+- Updated to 60.6.2 ESR
+
+* Mon Mar 27 2019 Martin Stransky <stransky@redhat.com> - 60.6.1-2
+- Added fix for mozbz#526293 - show remote locations on file chooser dialog.
 
 * Mon Mar 25 2019 Martin Stransky <stransky@redhat.com> - 60.6.1-1
 - Update to 60.6.1 ESR (Build 1)
