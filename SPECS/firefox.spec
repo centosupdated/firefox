@@ -8,7 +8,7 @@
 %if 0%{?rhel} == 8
 %global system_nss        1
 %else
-%global system_nss        0
+%global system_nss        1
 %endif
 %define use_bundled_ffi   0
 %if 0%{?rhel} == 8
@@ -159,8 +159,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.0.1
-Release:        3%{?pre_tag}%{?dist}
+Version:        68.1.0
+Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -172,7 +172,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190726.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20190828.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
@@ -206,6 +206,7 @@ Source101:      https://www.python.org/ftp/python/%{bundled_python_version_3}/Py
 %endif
 # Build patches
 Patch1000:      python-2.7.patch
+Patch1001:      build-ppc64le-inline.patch
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
 Patch1:         no-rust-lto.patch
 Patch2:         rust-network-check.patch
@@ -535,6 +536,7 @@ https://extensions.gnome.org.
 
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
+%patch1001 -p1 -b .ppc64le-inline
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -1295,6 +1297,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Aug 28 2019 Jan Horak <jhorak@redhat.com> - 68.1.0-1
+- Update to 68.1.0 ESR
+
+* Mon Aug 5 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-4
+- Enable system nss
+
 * Mon Jul 29 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-3
 - Enable official branding
 
