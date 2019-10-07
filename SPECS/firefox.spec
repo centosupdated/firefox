@@ -247,7 +247,7 @@ Patch415:        mozilla-1436242.patch
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
 
-Patch1000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 
 # Debian patches
 
@@ -541,7 +541,7 @@ https://extensions.gnome.org.
 %patch1001 -p1 -b .ppc64le-inline
 
 %ifarch %{arm}
-%patch1000 -p1 -b .mozilla-1238661
+%patch10000 -p1 -b .mozilla-1238661
 %endif 
 
 %{__rm} -f .mozconfig
