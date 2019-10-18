@@ -180,7 +180,7 @@ Source1:        firefox-langpacks-%{version}%{?pre_version}-20190828.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-redhat-default-prefs.js
+Source12:       firefox-centos-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -250,6 +250,8 @@ Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
+
+Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 
 # Debian patches
 
@@ -541,6 +543,10 @@ https://extensions.gnome.org.
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
 %patch1001 -p1 -b .ppc64le-inline
+
+%ifarch %{arm}
+%patch10000 -p1 -b .mozilla-1238661
+%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
