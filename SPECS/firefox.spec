@@ -1,6 +1,3 @@
-# Fails with internal compiler error
-# ExcludeArch: s390x
-
 # Set for local builds only
 %global disable_toolsets  0
 
@@ -12,7 +9,7 @@
 %global system_nss        1
 %endif
 %if 0%{?rhel} == 6
-%global system_nss        0
+%global system_nss        1
 %endif
 %define use_bundled_ffi   0
 %if 0%{?rhel} == 8
@@ -37,7 +34,6 @@
 %global system_ffi        1
 %else
 %global system_ffi        0
-%global use_llvmts        0
 %endif
 %if 0%{?rhel} < 8
 %global use_dts           1
@@ -45,6 +41,9 @@
 
 %global use_rustts        1
 %global dts_version       8
+%if 0%{?rhel} == 6
+%global dts_version       8
+%endif
 %global rust_version         1.31
 %global rust_toolset_version 1.35
 %global llvm_version      7.0
@@ -117,10 +116,13 @@
 %define bundled_python_version_2 2.7.13
 %define bundled_python_version_3 3.6.8
 %define use_bundled_yasm        1
+%define use_bundled_openssl     0
+%define use_bundled_nodejs      0
 %if 0%{?rhel} < 8
 %define use_bundled_nodejs      1
-%else
-%define use_bundled_nodejs      0
+%if 0%{?rhel} == 6
+%define use_bundled_openssl     1
+%endif
 %endif
 
 # GTK3 bundling
@@ -163,8 +165,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.1.0
-Release:        2%{?pre_tag}%{?dist}
+Version:        68.2.0
+Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -176,11 +178,11 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190828.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20191017.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -199,7 +201,8 @@ Source205:      gtk3-private-%{gtk3_nvr}-setup-flags-env.inc
 Source206:      gtk3-private-%{gtk3_nvr}-requires-provides-filter.inc
 Source301:      yasm-1.2.0-3.el5.src.rpm
 Source303:      libffi-3.0.13-18.el7_3.src.rpm
-Source304:      nodejs-8.11.4-1.fc27.src.rpm
+Source304:      nodejs-8.11.4-1.3.fc27.src.rpm
+Source305:      openssl-1.0.2k-19.6.bundle.el7_7.src.rpm
 
 #Python
 %if 0%{?use_bundled_python_2}
@@ -211,6 +214,8 @@ Source101:      https://www.python.org/ftp/python/%{bundled_python_version_3}/Py
 # Build patches
 Patch1000:      python-2.7.patch
 Patch1001:      build-ppc64le-inline.patch
+Patch1002:      python-2.7-gcc8-fix.patch
+Patch1003:      python-missing-utimensat.patch
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
 Patch1:         no-rust-lto.patch
 Patch2:         rust-network-check.patch
@@ -241,6 +246,7 @@ Patch225:        mozilla-1005640-accept-lang.patch
 #Patch226:        rhbz-1354671.patch
 Patch230:        rhbz-1503632-nss.patch
 Patch231:        firefox-pipewire.patch
+Patch232:        firefox-rhel6-hugepage.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -250,8 +256,6 @@ Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
-
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 
 # Debian patches
 
@@ -476,9 +480,13 @@ https://extensions.gnome.org.
 %if 0%{?use_bundled_python_2}
 %setup -q -T -c -n python2 -a 100
 %patch1000 -p0 -b .build
+%patch1002 -p0 -b .gcc8
 %endif
 %if 0%{?use_bundled_python_3}
 %setup -q -T -c -n python3 -a 101
+%if 0%{?rhel} == 6
+%patch1003 -p0 -b .missing-utimensat.patch
+%endif
 %endif
 %setup -q -n %{tarballdir}
 # Build patches, can't change backup suffix from default because during build
@@ -517,6 +525,9 @@ https://extensions.gnome.org.
 %if 0%{?rhel} == 8
 %patch231 -p1 -b .pipewire
 %endif
+%if 0%{?rhel} == 6
+%patch232 -p1 -b .hugepage
+%endif
 
 # This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
 # This needs to stay for the future releases
@@ -543,10 +554,6 @@ https://extensions.gnome.org.
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
 %patch1001 -p1 -b .ppc64le-inline
-
-%ifarch %{arm}
-%patch10000 -p1 -b .mozilla-1238661
-%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -669,7 +676,6 @@ set -e
 export SHELL=/bin/sh
 %endif
 
-#GTK3 >>
 %if ! 0%{?avoid_bundled_rebuild}
     rm -rf %{_buildrootdir}/*
 %endif
@@ -724,44 +730,26 @@ function build_bundled_package() {
     export PACKAGE_DIR="$PACKAGE_DIR/$ARCH_STR"
   fi
   pushd $PACKAGE_DIR
+
   echo "Installing $PACKAGE_DIR/$PACKAGE_RPM"; echo "==============================="
-  rpm2cpio $PACKAGE_DIR/$PACKAGE_RPM | cpio -iduv
+  PACKAGE_LIST=$(echo $PACKAGE_DIR/$PACKAGE_RPM | tr " " "\n")
+  for PACKAGE in $PACKAGE_LIST
+  do
+      rpm2cpio $PACKAGE | cpio -iduv
+  done
+
+  PATH=$PACKAGE_DIR/usr/bin:$PATH
+  export PATH
+  LD_LIBRARY_PATH=$PACKAGE_DIR/usr/%{_lib}:$LD_LIBRARY_PATH
+  export LD_LIBRARY_PATH
+
   # Clean rpms to avoid including them to package
   %if ! 0%{?avoid_bundled_rebuild}
     rm -f $PACKAGE_FILES
   %endif
 
-  PATH=$PACKAGE_DIR/usr/bin:$PATH
-  export PATH
-  LD_LIBRARY_PATH=$PACKAGE_DIR/usr/%{_lib}
-  export LD_LIBRARY_PATH
   popd
 }
-
-
-# If needed build the bundled python 2.7 and 3.6 and put it in the PATH
-%if 0%{?use_bundled_python_3}
-    pushd %{_builddir}/python3/Python-%{bundled_python_version_3}
-    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
-    make %{?_smp_mflags} install V=1
-    cp Tools/scripts/pathfix.py %{_buildrootdir}/bin
-    popd
-%endif
-%if 0%{?use_bundled_python_2}
-    pushd %{_builddir}/python2/Python-%{bundled_python_version_2}
-    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
-    make %{?_smp_mflags} install V=1
-    popd
-%endif
-
-# Build and install local node if needed
-# ======================================
-%if %{use_bundled_nodejs}
-  build_bundled_package 'nodejs-8*.rpm' 'nodejs-*.rpm' %{SOURCE304}
-  export MOZ_NODEJS=$PACKAGE_DIR/usr/bin/node
-%else
-  export MOZ_NODEJS=/usr/bin/node
-%endif
 
 # Build and install local yasm if needed
 # ======================================
@@ -774,7 +762,6 @@ function build_bundled_package() {
     rpm -ivh %{SOURCE200}
     rpmbuild --nodeps --define '_prefix %{gtk3_install_path}' -ba %{_specdir}/gtk3-private.spec
    %endif
-   rm -rf %{_buildrootdir}/*
    pushd %{_buildrootdir}
    install_rpms_to_current_dir gtk3-private-%{gtk3_nvr}*.rpm
    install_rpms_to_current_dir gtk3-private-devel-%{gtk3_nvr}*.rpm
@@ -797,7 +784,54 @@ function build_bundled_package() {
 %endif
 %filter_setup
 
-# GTK3 <<
+# If needed build the bundled python 2.7 and 3.6 and put it in the PATH
+%if 0%{?use_bundled_python_3}
+    pushd %{_builddir}/python3/Python-%{bundled_python_version_3}
+    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib" --with-pydebug
+    make %{?_smp_mflags} install V=1 -j1
+    cp Tools/scripts/pathfix.py %{_buildrootdir}/bin
+    popd
+%endif
+%if 0%{?use_bundled_python_2}
+    pushd %{_builddir}/python2/Python-%{bundled_python_version_2}
+    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
+    make %{?_smp_mflags} install V=1
+    popd
+%endif
+
+function replace_prefix() {
+  FILE_NAME=$1
+  PKG_CONFIG_PREFIX=$2
+
+  cat $FILE_NAME | tail -n +2 > tmp.txt
+  echo "$PKG_CONFIG_PREFIX" > $FILE_NAME
+  cat tmp.txt >> $FILE_NAME
+  rm -rf tmp.txt
+}
+
+# Build and install local openssl if needed
+# =========================================
+%if 0%{?use_bundled_openssl}
+  rpm -ivh %{SOURCE305}
+  rpmbuild --nodeps -ba %{_specdir}/openssl.spec
+  pushd %{_buildrootdir}
+  install_rpms_to_current_dir openssl-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-libs-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-devel-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-static-1.0.2k*.rpm
+  # openssl is installed to %{_buildrootdir}/usr/lib(64)/...
+  export PKG_CONFIG_PATH=%{_buildrootdir}/%{_libdir}/pkgconfig/:$PKG_CONFIG_PATH
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/libcrypto.pc prefix=%{_buildrootdir}/usr
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/libssl.pc prefix=%{_buildrootdir}/usr
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/openssl.pc prefix=%{_buildrootdir}/usr
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/libcrypto.pc
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/libssl.pc
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/openssl.pc
+  pushd %{_rpmdir}
+  rm -f openssl-*.rpm
+  popd
+  popd
+%endif
 
 # We need to disable exit on error temporarily for the following scripts:
 set +e
@@ -806,6 +840,15 @@ source scl_source enable devtoolset-%{dts_version}
 %endif
 %if 0%{?use_rustts}
 source scl_source enable rust-toolset-%{rust_toolset_version}
+%endif
+
+# Build and install local node if needed
+# ======================================
+%if %{use_bundled_nodejs}
+  build_bundled_package 'nodejs-8*.rpm' 'nodejs-*.rpm' %{SOURCE304}
+  export MOZ_NODEJS=$PACKAGE_DIR/usr/bin/node
+%else
+  export MOZ_NODEJS=/usr/bin/node
 %endif
 
 mkdir -p my_rust_vendor
@@ -838,8 +881,8 @@ case "%{sqlite_build_version}" in
 esac
 %endif
 
-echo "Generate big endian version of config/external/icu/data/icud64l.dat"
 %if 0%{?big_endian}
+echo "Generate big endian version of config/external/icu/data/icud64l.dat"
 # ./mach python intl/icu_sources_data.py .
 # rm -f config/external/icu/data/icudt*l.dat
  mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
@@ -900,14 +943,19 @@ export CC=gcc
 export CXX=g++
 
 MOZ_SMP_FLAGS=-j1
-# On x86 architectures, Mozilla can build up to 4 jobs at once in parallel,
-# however builds tend to fail on other arches when building in parallel.
+# More than two build tasks can lead to OOM gcc crash.
+%if 0%{?rhel} < 8
+[ -z "$RPM_BUILD_NCPUS" ] && \
+     RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
+[ "$RPM_BUILD_NCPUS" -ge 2 ] && MOZ_SMP_FLAGS=-j2
+%else
 %ifarch %{ix86} x86_64 ppc ppc64 ppc64le aarch64
 [ -z "$RPM_BUILD_NCPUS" ] && \
      RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
 [ "$RPM_BUILD_NCPUS" -ge 2 ] && MOZ_SMP_FLAGS=-j2
 [ "$RPM_BUILD_NCPUS" -ge 4 ] && MOZ_SMP_FLAGS=-j4
 [ "$RPM_BUILD_NCPUS" -ge 8 ] && MOZ_SMP_FLAGS=-j8
+%endif
 %endif
 
 %if 0%{?bundle_gtk3}
@@ -1199,6 +1247,8 @@ rm -rf %{_srcrpmdir}/gtk3-private-%{gtk3_nvr}*.src.rpm
 find %{_rpmdir} -name "gtk3-private-*%{gtk3_nvr}*.rpm" -delete
 rm -rf %{_srcrpmdir}/libffi*.src.rpm
 find %{_rpmdir} -name "libffi*.rpm" -delete
+rm -rf %{_srcrpmdir}/openssl*.src.rpm
+find %{_rpmdir} -name "openssl*.rpm" -delete
 
 %post
 update-desktop-database &> /dev/null || :
@@ -1246,7 +1296,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/browser/features/*.xpi
 %{mozappdir}/distribution/distribution.ini
 # That's Windows only
-%ghost %{mozappdir}/browser/features/aushelper@mozilla.org.xpi
+#%exclude %{mozappdir}/browser/features/aushelper@mozilla.org.xpi
 %attr(644, root, root) %{mozappdir}/browser/blocklist.xml
 #%dir %{mozappdir}/browser/extensions
 #%{mozappdir}/browser/extensions/*
@@ -1306,6 +1356,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Thu Oct 17 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-1
+- Update to 68.2.0 ESR
+
+* Thu Oct 10 2019 Martin Stransky <stransky@redhat.com> - 68.1.0-6
+- Enable system nss on RHEL6
+
 * Thu Sep  5 2019 Jan Horak <jhorak@redhat.com> - 68.1.0-2
 - Enable building langpacks
 
