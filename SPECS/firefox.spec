@@ -258,6 +258,7 @@ Patch415:        mozilla-1436242.patch
 Patch501:        python-encode.patch
 
 Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
 
 # Debian patches
 
@@ -559,6 +560,7 @@ https://extensions.gnome.org.
 
 %ifarch %{arm}
 %patch10000 -p1 -b .mozilla-1238661
+%patch10001 -p1 -b .mozilla-1526653
 %endif 
 
 %{__rm} -f .mozconfig
