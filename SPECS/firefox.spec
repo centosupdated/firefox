@@ -165,7 +165,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.2.0
+Version:        68.3.0
 Release:        1%{?pre_tag}%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -178,11 +178,11 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20191017.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20191127.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -247,6 +247,7 @@ Patch225:        mozilla-1005640-accept-lang.patch
 Patch230:        rhbz-1503632-nss.patch
 Patch231:        firefox-pipewire.patch
 Patch232:        firefox-rhel6-hugepage.patch
+Patch233:        firefox-rhel6-nss-tls1.3.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -256,9 +257,6 @@ Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
-
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
 
 # Debian patches
 
@@ -323,7 +321,8 @@ BuildRequires:  rust >= %{rust_version}
 BuildRequires:  llvm >= %{llvm_version}
 BuildRequires:  llvm-devel >= %{llvm_version}
 BuildRequires:  clang >= %{llvm_version}
-#FIXME BuildRequires:  rustfmt >= %{rust_version}
+BuildRequires:  clang-devel >= %{llvm_version}
+BuildRequires:  rustfmt >= %{rust_version}
 BuildRequires:  python3
 BuildRequires:  nodejs >= 8.11
 %else
@@ -530,6 +529,7 @@ https://extensions.gnome.org.
 %endif
 %if 0%{?rhel} == 6
 %patch232 -p1 -b .hugepage
+%patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
 
 # This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
@@ -557,11 +557,6 @@ https://extensions.gnome.org.
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
 %patch1001 -p1 -b .ppc64le-inline
-
-%ifarch %{arm}
-%patch10000 -p1 -b .mozilla-1238661
-%patch10001 -p1 -b .mozilla-1526653
-%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -1364,6 +1359,18 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Nov 27 2019 Martin Stransky <stransky@redhat.com> - 68.3.0-1
+- Update to 68.3.0 ESR
+
+* Thu Oct 24 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-4
+- Added patch for TLS 1.3 support.
+
+* Wed Oct 23 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-3
+- Rebuild
+
+* Mon Oct 21 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-2
+- Rebuild
+
 * Thu Oct 17 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-1
 - Update to 68.2.0 ESR
 
