@@ -96,7 +96,7 @@
 %global libvpx_version 1.4.0
 %endif
 
-%if %{?system_nss}
+%if 0%{?system_nss}
 %global nspr_version 4.21
 # NSS/NSPR quite often ends in build override, so as requirement the version
 # we're building against could bring us some broken dependencies from time to time.
@@ -165,8 +165,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.3.0
-Release:        1%{?pre_tag}%{?dist}
+Version:        68.4.1
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -178,11 +178,11 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20191127.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200108.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -241,7 +241,6 @@ Patch45:        build-disable-elfhack.patch
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
-Patch225:        mozilla-1005640-accept-lang.patch
 #ARM run-time patch
 #Patch226:        rhbz-1354671.patch
 Patch230:        rhbz-1503632-nss.patch
@@ -257,9 +256,7 @@ Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
-
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
+Patch502:        mozilla-1603112-accept-lang.patch
 
 # Debian patches
 
@@ -526,7 +523,6 @@ https://extensions.gnome.org.
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
 #%patch224 -p1 -b .1170092
-#%patch225 -p1 -b .1005640-accept-lang
 %if 0%{?rhel} == 8
 %patch231 -p1 -b .pipewire
 %endif
@@ -559,12 +555,8 @@ https://extensions.gnome.org.
 
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
+%patch502 -p1 -b .1603112-accept-lang
 %patch1001 -p1 -b .ppc64le-inline
-
-%ifarch %{arm}
-%patch10000 -p1 -b .mozilla-1238661
-%patch10001 -p1 -b .mozilla-1526653
-%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -1367,6 +1359,15 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Jan 08 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.1esr build1
+
+* Fri Jan 03 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.0esr build1
+
+* Wed Dec 18 2019 Jan Horak <jhorak@redhat.com>
+- Fix for wrong intl.accept_lang when using non en-us langpack
+
 * Wed Nov 27 2019 Martin Stransky <stransky@redhat.com> - 68.3.0-1
 - Update to 68.3.0 ESR
 
