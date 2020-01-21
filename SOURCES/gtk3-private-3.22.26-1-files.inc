@@ -40,6 +40,7 @@
 %{gtk3_install_path}/%{_lib}/gio
 %ghost %attr(644, root, root) %{gtk3_install_path}/%{_lib}/gio/modules/giomodule.cache
 %{gtk3_install_path}/%{_lib}/gtk-3.0
+%ghost %attr(644, root, root) %{gtk3_install_path}/%{_lib}/gtk-3.0/3.0.0/immodules.cache
 
 %{gtk3_install_path}/libexec
 
