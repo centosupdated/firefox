@@ -165,8 +165,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.5.0
-Release:        2%{?dist}
+Version:        68.6.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -178,11 +178,11 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200207.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200304.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -257,8 +257,6 @@ Patch415:        mozilla-1436242.patch
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
 Patch502:        mozilla-1603112-accept-lang.patch
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
 
 # Debian patches
 
@@ -338,10 +336,8 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 
 %if 0%{?use_bundled_python_2}
-#%if 0%{?rhel} == 6
 # Needed for Python in RHEL6
 BuildRequires:  openssl-devel
-#%endif
 %endif
 
 %if 0%{?rhel} == 8
@@ -478,7 +474,7 @@ https://extensions.gnome.org.
 
 %files -n firefox-gnome-shell-extension
 %{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
-%endif # bundle_gnome_extension
+%endif
 
 %prep
 %if 0%{?use_bundled_python_2}
@@ -524,7 +520,7 @@ https://extensions.gnome.org.
 # Fedora patches
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
-#%patch224 -p1 -b .1170092
+%patch224 -p1 -b .1170092
 %if 0%{?rhel} == 8
 %patch231 -p1 -b .pipewire
 %endif
@@ -559,12 +555,6 @@ https://extensions.gnome.org.
 %patch501 -p1 -b .python-encode
 %patch502 -p1 -b .1603112-accept-lang
 %patch1001 -p1 -b .ppc64le-inline
-
-
-%ifarch %{arm}
-%patch10000 -p1 -b .mozilla-1238661
-%patch10001 -p1 -b .mozilla-1526653
-%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -1184,7 +1174,7 @@ create_default_langpack "pa-IN" "pa"
 create_default_langpack "pt-PT" "pt"
 create_default_langpack "sv-SE" "sv"
 create_default_langpack "zh-TW" "zh"
-%endif # build_langpacks
+%endif
 
 # Keep compatibility with the old preference location.
 %{__mkdir_p} %{buildroot}%{mozappdir}/defaults/preferences
@@ -1241,8 +1231,6 @@ rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libxul.so
 chmod 644 %{buildroot}%{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
 %endif
 #---------------------------------------------------------------------
-
-
 
 %preun
 # is it a final removal?
@@ -1306,11 +1294,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/browser/defaults/preferences
 %{mozappdir}/browser/features/*.xpi
 %{mozappdir}/distribution/distribution.ini
-# That's Windows only
-#%exclude %{mozappdir}/browser/features/aushelper@mozilla.org.xpi
 %attr(644, root, root) %{mozappdir}/browser/blocklist.xml
-#%dir %{mozappdir}/browser/extensions
-#%{mozappdir}/browser/extensions/*
 %if %{build_langpacks}
 %dir %{langpackdir}
 %endif
@@ -1367,6 +1351,13 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Mar 04 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.6.0 build1
+
+* Mon Feb 24 2020 Martin Stransky <stransky@redhat.com> - 68.5.0-3
+- Added fix for rhbz#1805667
+- Enabled mzbz@1170092 - Firefox prefs at /etc
+
 * Fri Feb 07 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.5.0 build2
 
