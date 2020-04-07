@@ -1,12 +1,6 @@
 # Set for local builds only
 %global disable_toolsets  0
 
-%ifarch %{arm}
-%if 0%{?rhel} == 8
-%undefine _debugsource_packages
-%endif
-%endif
-
 # Use system nspr/nss? FIXME
 %if 0%{?rhel} == 8
 %global system_nss        1
@@ -171,7 +165,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.6.0
+Version:        68.6.1
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -184,11 +178,11 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200304.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200406.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-centos-default-prefs.js
+Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -225,23 +219,13 @@ Patch1003:      python-missing-utimensat.patch
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
 Patch1:         no-rust-lto.patch
 Patch2:         rust-network-check.patch
-Patch3:         mozilla-build-arm.patch
 Patch4:         build-mozconfig-fix.patch
-Patch5:         build-gdk-version.patch
 Patch6:         build-nss-version.patch
 Patch7:         firefox-debugedits-error.patch
 Patch8:         firefox-dont-check-binary.patch
 Patch9:         nss-build-mozilla-1564499.patch
 Patch26:        build-icu-big-endian.patch
-# Also fixes s390x: https://bugzilla.mozilla.org/show_bug.cgi?id=1376268
-Patch29:        build-big-endian.patch
-# Always feel lucky for unsupported platforms:
-# https://bugzilla.mozilla.org/show_bug.cgi?id=1347128
-Patch37:        build-jit-atomic-always-lucky.patch
-Patch40:        build-aarch64-skia.patch
 Patch41:        build-debug-qcms.patch
-Patch43:        xulrunner-24.0-jemalloc-ppc.patch
-Patch45:        build-disable-elfhack.patch
 
 # Fedora/RHEL specific patches
 Patch215:        firefox-enable-addons.patch
@@ -249,22 +233,16 @@ Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
 #ARM run-time patch
 #Patch226:        rhbz-1354671.patch
-Patch230:        rhbz-1503632-nss.patch
 Patch231:        firefox-pipewire.patch
 Patch232:        firefox-rhel6-hugepage.patch
 Patch233:        firefox-rhel6-nss-tls1.3.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
-Patch406:        mozilla-256180.patch
-#Patch413:        mozilla-1353817.patch
-Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
 Patch502:        mozilla-1603112-accept-lang.patch
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
 
 # Debian patches
 
@@ -509,20 +487,13 @@ https://extensions.gnome.org.
 %endif
 %patch9 -p1 -b .nss-build-mozilla-1564499
 
-#%patch29 -p1 -b .big-endian
-#%patch37 -p1 -b .jit-atomic-lucky
-#%patch40 -p1 -b .aarch64-skia
 %if %{?debug_build}
 %patch41 -p1 -b .build-debug-qcms
 %endif
-#%patch43 -p1 -b .jemalloc-ppc
 #%if 0%{?rhel} == 8
-#%patch45 -p1 -b .disable-elfhack
 #%endif
 
-#%patch3  -p1 -b .arm
 %patch4  -p1 -b .build-mozconfig-fix
-#%patch5  -p1 -b .gdk-version
 %patch6  -p1 -b .nss-version
 
 # Fedora patches
@@ -537,11 +508,6 @@ https://extensions.gnome.org.
 %patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
 
-# This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
-# This needs to stay for the future releases
-%if 0%{?rhel} < 8
-#%patch230 -p1 -b .1503632-nss
-%endif
 
 #ARM run-time patch
 #%ifarch aarch64
@@ -549,10 +515,6 @@ https://extensions.gnome.org.
 #%endif
 
 %patch402 -p1 -b .1196777
-#%patch406 -p1 -b .256180
-#%patch413 -p1 -b .1353817
-#%patch415 -p1 -b .1436242
-
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
@@ -563,12 +525,6 @@ https://extensions.gnome.org.
 %patch501 -p1 -b .python-encode
 %patch502 -p1 -b .1603112-accept-lang
 %patch1001 -p1 -b .ppc64le-inline
-
-
-%ifarch %{arm}
-%patch10000 -p1 -b .mozilla-1238661
-%patch10001 -p1 -b .mozilla-1526653
-%endif 
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -626,11 +582,7 @@ echo "ac_add_options --disable-optimize" >> .mozconfig
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
-%if 0%{?rhel} == 8
-%global optimize_flags "-g0 -O2 -fno-schedule-insns -fno-lto"
-%else
 %global optimize_flags "-g -O2 -fno-schedule-insns"
-%endif
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -946,21 +898,11 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
 # (OOM when linking, rhbz#1238225)
 export MOZ_DEBUG_FLAGS=" "
 %endif
-%ifarch %{arm}
-%if 0%{?rhel} == 8
-MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
-export MOZ_DEBUG_FLAGS=" "
-%endif
-%endif
 %ifarch s390 %{arm} ppc aarch64 i686
 MOZ_LINK_FLAGS="-Wl,--no-keep-memory -Wl,--reduce-memory-overheads"
 %endif
 %ifarch %{arm}
 export RUSTFLAGS="-Cdebuginfo=0"
-%if 0%{?rhel} == 8
-MOZ_LINK_FLAGS="-Wl,--no-keep-memory"
-echo "ac_add_options --enable-linker=gold" >> .mozconfig
-%endif
 %endif
 export CFLAGS=$MOZ_OPT_FLAGS
 export CXXFLAGS=$MOZ_OPT_FLAGS
@@ -1379,6 +1321,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Apr  6 2020 Jan Horak <jhorak@redhat.com> - 68.6.1-1
+- Update to 68.6.1 ESR
+
 * Wed Mar 04 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.6.0 build1
 
