@@ -182,7 +182,7 @@ Source1:        firefox-langpacks-%{version}%{?pre_version}-20200407.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
-Source12:       firefox-redhat-default-prefs.js
+Source12:       firefox-centos-default-prefs.js
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -243,6 +243,9 @@ Patch402:        mozilla-1196777.patch
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
 Patch502:        mozilla-1603112-accept-lang.patch
+
+Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10001:       Bug-1526653---fix_user_vfp_armv7.patch
 
 # Debian patches
 
@@ -525,6 +528,11 @@ https://extensions.gnome.org.
 %patch501 -p1 -b .python-encode
 %patch502 -p1 -b .1603112-accept-lang
 %patch1001 -p1 -b .ppc64le-inline
+
+%ifarch %{arm}
+%patch10000 -p1 -b .mozilla-1238661
+%patch10001 -p1 -b .mozilla-1526653
+%endif
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
