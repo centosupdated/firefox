@@ -165,8 +165,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.7.0
-Release:        2%{?dist}
+Version:        68.8.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -178,11 +178,15 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200407.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200429.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
+%if 0%{?centos}
 Source12:       firefox-centos-default-prefs.js
+%else
+Source12:       firefox-redhat-default-prefs.js
+%endif
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -236,6 +240,7 @@ Patch224:        mozilla-1170092.patch
 Patch231:        firefox-pipewire.patch
 Patch232:        firefox-rhel6-hugepage.patch
 Patch233:        firefox-rhel6-nss-tls1.3.patch
+Patch234:        rhbz-1821418.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -244,10 +249,11 @@ Patch402:        mozilla-1196777.patch
 Patch501:        python-encode.patch
 Patch502:        mozilla-1603112-accept-lang.patch
 
-Patch10000:       Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:       Bug-1526653---fix_user_vfp_armv7.patch
-
-# Debian patches
+# CentOS patches
+%if 0%{?centos}
+Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
+%endif
 
 %if %{?system_nss}
 BuildRequires:  pkgconfig(nspr) >= %{nspr_version}
@@ -303,6 +309,7 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 
 BuildRequires:  scl-utils
+
 
 %if 0%{?rhel} == 8
 BuildRequires:  cargo
@@ -510,7 +517,7 @@ https://extensions.gnome.org.
 %patch232 -p1 -b .hugepage
 %patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
-
+%patch234 -p1 -b .rhbz-1821418
 
 #ARM run-time patch
 #%ifarch aarch64
@@ -529,7 +536,8 @@ https://extensions.gnome.org.
 %patch502 -p1 -b .1603112-accept-lang
 %patch1001 -p1 -b .ppc64le-inline
 
-%ifarch %{arm}
+# CentOS patches
+%if 0%{?centos}
 %patch10000 -p1 -b .mozilla-1238661
 %patch10001 -p1 -b .mozilla-1526653
 %endif
@@ -1197,6 +1205,10 @@ sed -i -e "s/\[Crash Reporter\]/[Crash Reporter]\nEnabled=1/" %{buildroot}/%{moz
 %{__mkdir_p} %{buildroot}%{mozappdir}/distribution
 %{__cp} %{SOURCE26} %{buildroot}%{mozappdir}/distribution
 
+%if 0%{?centos}
+sed -i -e 's|Red Hat Enterprise|CentOS|' %{buildroot}%{mozappdir}/distribution/distribution.ini
+%endif
+
 # Remove copied libraries to speed up build
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozjs.so
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozalloc.so
@@ -1329,6 +1341,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Apr 29 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.8.0 build1
+
+* Thu Apr 23 2020 Martin Stransky <stransky@redhat.com> - 68.7.0-3
+- Added fix for rhbz#1821418
+
 * Tue Apr 07 2020 Jan Horak <jhorak@redhat.com> - 68.7.0-2
 - Update to 68.7.0 build3
 
