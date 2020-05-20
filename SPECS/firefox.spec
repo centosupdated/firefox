@@ -2,38 +2,52 @@
 %global disable_toolsets  0
 
 # Use system nspr/nss? FIXME
+%if 0%{?rhel} == 8
 %global system_nss        1
+%endif
+%if 0%{?rhel} == 7
+%global system_nss        1
+%endif
+%if 0%{?rhel} == 6
+%global system_nss        1
+%endif
 %define use_bundled_ffi   0
-%define use_bundled_python 1
+%if 0%{?rhel} == 8
+%define use_bundled_python_2 1
+%define use_bundled_python_3 0
+%else
+%define use_bundled_python_2 1
+%define use_bundled_python_3 1
+%endif
 %define bundle_gnome_extension 0
 
 # Don't use system hunspell for now
 %global system_hunspell   0
 %global system_sqlite     0
+%if 0%{?rhel} == 8
+%global use_llvmts        0
+%else
 %global use_llvmts        1
+%endif
 
 %if 0%{?rhel} > 6
 %global system_ffi        1
 %else
 %global system_ffi        0
-%global use_llvmts        0
 %endif
 %if 0%{?rhel} < 8
 %global use_dts           1
 %endif
 
-%if 0%{?rhel} == 7
-%define use_bundled_python 0
-%endif
-
-%if 0%{?rhel} < 8
 %global use_rustts        1
+%global dts_version       8
+%if 0%{?rhel} == 6
+%global dts_version       8
 %endif
-%global dts_version       7
-%global rst_version       7
-%global llvm_version      7
+%global rust_version         1.31
+%global rust_toolset_version 1.35
+%global llvm_version      7.0
 %if 0%{?rhel} == 8
-%global rst_version       1.26
 %global llvm_version      6.0
 %endif
 
@@ -82,13 +96,13 @@
 %global libvpx_version 1.4.0
 %endif
 
-%if %{?system_nss}
-%global nspr_version 4.19.0
+%if 0%{?system_nss}
+%global nspr_version 4.21
 # NSS/NSPR quite often ends in build override, so as requirement the version
 # we're building against could bring us some broken dependencies from time to time.
 #%global nspr_build_version %(pkg-config --silence-errors --modversion nspr 2>/dev/null || echo 65536)
 %global nspr_build_version %{nspr_version}
-%global nss_version 3.36.0
+%global nss_version 3.44
 #%global nss_build_version %(pkg-config --silence-errors --modversion nss 2>/dev/null || echo 65536)
 %global nss_build_version %{nss_version}
 %endif
@@ -99,11 +113,20 @@
 %global sqlite_build_version %(pkg-config --silence-errors --modversion sqlite3 2>/dev/null || echo 65536)
 %endif
 
-%define bundled_python_version 2.7.13
+%define bundled_python_version_2 2.7.13
+%define bundled_python_version_3 3.6.8
 %define use_bundled_yasm        1
+%define use_bundled_openssl     0
+%define use_bundled_nodejs      0
+%if 0%{?rhel} < 8
+%define use_bundled_nodejs      1
+%if 0%{?rhel} == 6
+%define use_bundled_openssl     1
+%endif
+%endif
 
 # GTK3 bundling
-%define avoid_bundled_rebuild 0
+%define avoid_bundled_rebuild   0
 %if 0%{?rhel} == 6
 %define bundle_gtk3             1
 # In-tree libffi is able to build on following platforms, we have to bundle it for the rest
@@ -128,6 +151,7 @@
 %global langpackdir   %{mozappdir}/distribution/extensions
 %global tarballdir    %{name}-%{version}
 %global pre_version   esr
+#global pre_tag       alpha
 
 %global official_branding       1
 %global build_langpacks         1
@@ -141,8 +165,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        60.9.0
-Release:        1%{?pre_tag}%{?dist}
+Version:        68.7.0
+Release:        2%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -154,8 +178,9 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20190902.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200407.tar.xz
 %endif
+Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
@@ -165,6 +190,7 @@ Source24:       mozilla-api-key
 Source25:       firefox-symbolic.svg
 Source26:       distribution.ini
 Source27:       google-api-key
+Source28:       node-stdout-nonblocking-wrapper
 
 Source200:      gtk3-private-%{gtk3_nvr}.el6.src.rpm
 Source201:      gtk3-private-%{gtk3_nvr}-post.inc
@@ -175,42 +201,48 @@ Source205:      gtk3-private-%{gtk3_nvr}-setup-flags-env.inc
 Source206:      gtk3-private-%{gtk3_nvr}-requires-provides-filter.inc
 Source301:      yasm-1.2.0-3.el5.src.rpm
 Source303:      libffi-3.0.13-18.el7_3.src.rpm
+Source304:      nodejs-8.11.4-1.3.fc27.src.rpm
+Source305:      openssl-1.0.2k-19.6.bundle.el7_7.src.rpm
 
-#Python 2.7
-Source100:      https://www.python.org/ftp/python/%{bundled_python_version}/Python-%{bundled_python_version}.tar.xz
+#Python
+%if 0%{?use_bundled_python_2}
+Source100:      https://www.python.org/ftp/python/%{bundled_python_version_2}/Python-%{bundled_python_version_2}.tar.xz
+%endif
+%if 0%{?use_bundled_python_3}
+Source101:      https://www.python.org/ftp/python/%{bundled_python_version_3}/Python-%{bundled_python_version_3}.tar.xz
+%endif
 # Build patches
-Patch3:         mozilla-build-arm.patch
+Patch1000:      python-2.7.patch
+Patch1001:      build-ppc64le-inline.patch
+Patch1002:      python-2.7-gcc8-fix.patch
+Patch1003:      python-missing-utimensat.patch
+# workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
+Patch1:         no-rust-lto.patch
+Patch2:         rust-network-check.patch
 Patch4:         build-mozconfig-fix.patch
-Patch5:         build-gdk-version.patch
 Patch6:         build-nss-version.patch
+Patch7:         firefox-debugedits-error.patch
+Patch8:         firefox-dont-check-binary.patch
+Patch9:         nss-build-mozilla-1564499.patch
 Patch26:        build-icu-big-endian.patch
-# Also fixes s390x: https://bugzilla.mozilla.org/show_bug.cgi?id=1376268
-Patch29:        build-big-endian.patch
-# Always feel lucky for unsupported platforms:
-# https://bugzilla.mozilla.org/show_bug.cgi?id=1347128
-Patch37:        build-jit-atomic-always-lucky.patch
-Patch40:        build-aarch64-skia.patch
 Patch41:        build-debug-qcms.patch
-Patch43:        xulrunner-24.0-jemalloc-ppc.patch
-#Patch44:        firefox-disable-dbus-remote.patch
-Patch45:        build-disable-elfhack.patch
 
 # Fedora/RHEL specific patches
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
-Patch225:        mozilla-1005640-accept-lang.patch
 #ARM run-time patch
-Patch226:        rhbz-1354671.patch
-Patch230:        rhbz-1503632-nss.patch
+#Patch226:        rhbz-1354671.patch
 Patch231:        firefox-pipewire.patch
-Patch232:        mozilla-526293.patch
+Patch232:        firefox-rhel6-hugepage.patch
+Patch233:        firefox-rhel6-nss-tls1.3.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
-Patch406:        mozilla-256180.patch
-Patch413:        mozilla-1353817.patch
-Patch415:        mozilla-1436242.patch
+
+#Patch500:        debug.patch
+Patch501:        python-encode.patch
+Patch502:        mozilla-1603112-accept-lang.patch
 
 # Debian patches
 
@@ -267,16 +299,21 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 %endif
 
+BuildRequires:  scl-utils
+
 %if 0%{?rhel} == 8
 BuildRequires:  cargo
-BuildRequires:  rust >= 1.24
+BuildRequires:  rust >= %{rust_version}
 BuildRequires:  llvm >= %{llvm_version}
 BuildRequires:  llvm-devel >= %{llvm_version}
 BuildRequires:  clang >= %{llvm_version}
+BuildRequires:  clang-devel >= %{llvm_version}
+BuildRequires:  rustfmt >= %{rust_version}
+BuildRequires:  python3
+BuildRequires:  nodejs >= 8.11
 %else
 %if 0%{?use_rustts}
-BuildRequires:  rust-toolset-%{rst_version}-cargo
-BuildRequires:  rust-toolset-%{rst_version}-rust >= 1.24
+BuildRequires:  rust-toolset-%{rust_toolset_version}
 %endif
 %if 0%{?use_llvmts}
 BuildRequires:  llvm-toolset-%{llvm_version}
@@ -284,11 +321,9 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 %endif
 
-%if 0%{?use_bundled_python}
-#%if 0%{?rhel} == 6
+%if 0%{?use_bundled_python_2}
 # Needed for Python in RHEL6
 BuildRequires:  openssl-devel
-#%endif
 %endif
 
 %if 0%{?rhel} == 8
@@ -345,10 +380,6 @@ Requires:       p11-kit-trust
 %if %{?system_nss}
 Requires:       nspr >= %{nspr_build_version}
 Requires:       nss >= %{nss_build_version}
-%endif
-
-%if 0%{?rhel} < 8
-BuildRequires:  python2-devel
 %endif
 
 BuildRequires:  desktop-file-utils
@@ -423,72 +454,77 @@ Requires:       hicolor-icon-theme
 Requires:       mozilla-filesystem
 
 %description -n firefox-gnome-shell-extension
-Browser extension for Firefox and native host messaging connector that provides 
-integration with GNOME Shell and the corresponding extensions repository 
+Browser extension for Firefox and native host messaging connector that provides
+integration with GNOME Shell and the corresponding extensions repository
 https://extensions.gnome.org.
 
 %files -n firefox-gnome-shell-extension
 %{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
-%endif # bundle_gnome_extension
+%endif
 
 %prep
-%setup -q -T -c -n python -a 100
+%if 0%{?use_bundled_python_2}
+%setup -q -T -c -n python2 -a 100
+%patch1000 -p0 -b .build
+%patch1002 -p0 -b .gcc8
+%endif
+%if 0%{?use_bundled_python_3}
+%setup -q -T -c -n python3 -a 101
+%if 0%{?rhel} == 6
+%patch1003 -p0 -b .missing-utimensat.patch
+%endif
+%endif
 %setup -q -n %{tarballdir}
 # Build patches, can't change backup suffix from default because during build
 # there is a compare of config and js/config directories and .orig suffix is
 # ignored during this compare.
+%patch1 -p1 -b .no-rust-lto
+%patch2 -p1 -b .rust-network-check
+%patch7 -p1 -b .debugedits-error
+%ifarch %{ix86} %{arm} ppc
+# binary check fails OOM on 32bit arches
+%patch8 -p1 -b .dont-check-binary
+%endif
+%patch9 -p1 -b .nss-build-mozilla-1564499
 
-%patch29 -p1 -b .big-endian
-%patch37 -p1 -b .jit-atomic-lucky
-%patch40 -p1 -b .aarch64-skia
 %if %{?debug_build}
 %patch41 -p1 -b .build-debug-qcms
 %endif
-%patch43 -p1 -b .jemalloc-ppc
-# Disable DBus remote on RHEL6 as it does not build here.
-#%if 0%{?rhel} == 6
-#%patch44 -p1 -b .disable-dbus-remote
+#%if 0%{?rhel} == 8
 #%endif
-%if 0%{?rhel} == 8
-%patch45 -p1 -b .disable-elfhack
-%endif
 
-%patch3  -p1 -b .arm
 %patch4  -p1 -b .build-mozconfig-fix
-%patch5  -p1 -b .gdk-version
 %patch6  -p1 -b .nss-version
 
 # Fedora patches
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
-%patch225 -p1 -b .1005640-accept-lang
 %if 0%{?rhel} == 8
 %patch231 -p1 -b .pipewire
 %endif
-%patch232 -p1 -b .mozilla-526293
-
-# This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
-# This needs to stay for the future releases
-%if 0%{?rhel} < 8
-%patch230 -p1 -b .1503632-nss
+%if 0%{?rhel} == 6
+%patch232 -p1 -b .hugepage
+%patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
+
 
 #ARM run-time patch
-%ifarch aarch64
-%patch226 -p1 -b .1354671
-%endif
+#%ifarch aarch64
+#%patch226 -p1 -b .1354671
+#%endif
 
 %patch402 -p1 -b .1196777
-%patch406 -p1 -b .256180
-%patch413 -p1 -b .1353817
-%patch415 -p1 -b .1436242
-
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
 %patch26 -p1 -b .icu
 %endif
+
+#%patch500 -p1 -b .debug
+%patch501 -p1 -b .python-encode
+%patch502 -p1 -b .1603112-accept-lang
+%patch1001 -p1 -b .ppc64le-inline
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -525,14 +561,15 @@ echo "ac_add_options --enable-system-ffi" >> .mozconfig
 echo "ac_add_options --enable-system-ffi" >> .mozconfig
 %endif
 
-%ifarch %{arm}
+%ifarch %{arm} %{ix86} x86_64
 echo "ac_add_options --disable-elf-hack" >> .mozconfig
 %endif
 
 %if %{?system_hunspell}
 echo "ac_add_options --enable-system-hunspell" >> .mozconfig
 %else
-echo "ac_add_options --disable-system-hunspell" >> .mozconfig
+# not available?
+#echo "ac_add_options --disable-system-hunspell" >> .mozconfig
 %endif
 
 %if %{?debug_build}
@@ -596,12 +633,7 @@ echo "ac_add_options --without-system-icu" >> .mozconfig
 echo "ac_add_options --disable-ion" >> .mozconfig
 %endif
 
-%ifarch %{ix86}
-echo "ac_add_options --disable-stylo" >> .mozconfig
-%endif
-%if 0%{?rhel} == 6
-echo "ac_add_options --disable-stylo" >> .mozconfig
-%endif
+echo 'export NODEJS="%{_buildrootdir}/bin/node-stdout-nonblocking-wrapper"' >> .mozconfig
 
 # Remove executable bit to make brp-mangle-shebangs happy.
 chmod -x third_party/rust/itertools/src/lib.rs
@@ -609,8 +641,12 @@ chmod -x third_party/rust/itertools/src/lib.rs
 #---------------------------------------------------------------------
 
 %build
+set -e
+# Hack for missing shell when building in brew on RHEL6
+%if 0%{?rhel} == 6
+export SHELL=/bin/sh
+%endif
 
-#GTK3 >>
 %if ! 0%{?avoid_bundled_rebuild}
     rm -rf %{_buildrootdir}/*
 %endif
@@ -640,7 +676,7 @@ function build_bundled_package() {
   PACKAGE_RPM=$1
   PACKAGE_FILES=$2
   PACKAGE_SOURCE=$3
-  PACKAGE_DIR="%{_topdir}/RPMS"
+  export PACKAGE_DIR="%{_topdir}/RPMS"
 
   PACKAGE_ALREADY_BUILD=0
   %if %{?avoid_bundled_rebuild}
@@ -662,20 +698,27 @@ function build_bundled_package() {
     %ifarch i386 i686
     ARCH_STR="i?86"
     %endif
-    PACKAGE_DIR="$PACKAGE_DIR/$ARCH_STR"
+    export PACKAGE_DIR="$PACKAGE_DIR/$ARCH_STR"
   fi
   pushd $PACKAGE_DIR
+
   echo "Installing $PACKAGE_DIR/$PACKAGE_RPM"; echo "==============================="
-  rpm2cpio $PACKAGE_DIR/$PACKAGE_RPM | cpio -iduv
+  PACKAGE_LIST=$(echo $PACKAGE_DIR/$PACKAGE_RPM | tr " " "\n")
+  for PACKAGE in $PACKAGE_LIST
+  do
+      rpm2cpio $PACKAGE | cpio -iduv
+  done
+
+  PATH=$PACKAGE_DIR/usr/bin:$PATH
+  export PATH
+  LD_LIBRARY_PATH=$PACKAGE_DIR/usr/%{_lib}:$LD_LIBRARY_PATH
+  export LD_LIBRARY_PATH
+
   # Clean rpms to avoid including them to package
   %if ! 0%{?avoid_bundled_rebuild}
     rm -f $PACKAGE_FILES
   %endif
 
-  PATH=$PACKAGE_DIR/usr/bin:$PATH
-  export PATH
-  LD_LIBRARY_PATH=$PACKAGE_DIR/usr/%{_lib}
-  export LD_LIBRARY_PATH
   popd
 }
 
@@ -685,30 +728,16 @@ function build_bundled_package() {
   build_bundled_package 'yasm-1*.rpm' 'yasm-*.rpm' '%{SOURCE301}'
 %endif
 
-
 %if 0%{?bundle_gtk3}
    %if ! 0%{?avoid_bundled_rebuild}
     rpm -ivh %{SOURCE200}
     rpmbuild --nodeps --define '_prefix %{gtk3_install_path}' -ba %{_specdir}/gtk3-private.spec
    %endif
-   rm -rf %{_buildrootdir}/*
    pushd %{_buildrootdir}
    install_rpms_to_current_dir gtk3-private-%{gtk3_nvr}*.rpm
    install_rpms_to_current_dir gtk3-private-devel-%{gtk3_nvr}*.rpm
    install_rpms_to_current_dir gtk3-private-rpm-scripts-%{gtk3_nvr}*.rpm
    popd
-%endif
-
-# If needed build the bundled python 2.7 and put it in the PATH
-%if 0%{?use_bundled_python}
-    pushd %{_builddir}/python/Python-%{bundled_python_version}
-    #if ! 0%{?avoid_bundled_rebuild}
-        # Build Python 2.7 and set environment
-        # Pydebug set optimization to level 0, -O3 crashes on gcc 8 ATM
-        ./configure --with-pydebug --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
-    #endif
-    make %{?_smp_mflags} install V=1
-    popd
 %endif
 
 %if 0%{?bundle_gtk3}
@@ -726,7 +755,91 @@ function build_bundled_package() {
 %endif
 %filter_setup
 
-# GTK3 <<
+# If needed build the bundled python 2.7 and 3.6 and put it in the PATH
+%if 0%{?use_bundled_python_3}
+    pushd %{_builddir}/python3/Python-%{bundled_python_version_3}
+    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib" --with-pydebug
+    make %{?_smp_mflags} install V=1 -j1
+    cp Tools/scripts/pathfix.py %{_buildrootdir}/bin
+    popd
+%endif
+%if 0%{?use_bundled_python_2}
+    pushd %{_builddir}/python2/Python-%{bundled_python_version_2}
+    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
+    make %{?_smp_mflags} install V=1
+    popd
+%endif
+
+function replace_prefix() {
+  FILE_NAME=$1
+  PKG_CONFIG_PREFIX=$2
+
+  cat $FILE_NAME | tail -n +2 > tmp.txt
+  echo "$PKG_CONFIG_PREFIX" > $FILE_NAME
+  cat tmp.txt >> $FILE_NAME
+  rm -rf tmp.txt
+}
+
+# Build and install local openssl if needed
+# =========================================
+%if 0%{?use_bundled_openssl}
+  rpm -ivh %{SOURCE305}
+  rpmbuild --nodeps -ba %{_specdir}/openssl.spec
+  pushd %{_buildrootdir}
+  install_rpms_to_current_dir openssl-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-libs-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-devel-1.0.2k*.rpm
+  install_rpms_to_current_dir openssl-static-1.0.2k*.rpm
+  # openssl is installed to %{_buildrootdir}/usr/lib(64)/...
+  export PKG_CONFIG_PATH=%{_buildrootdir}/%{_libdir}/pkgconfig/:$PKG_CONFIG_PATH
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/libcrypto.pc prefix=%{_buildrootdir}/usr
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/libssl.pc prefix=%{_buildrootdir}/usr
+  replace_prefix %{_buildrootdir}/%{_libdir}/pkgconfig/openssl.pc prefix=%{_buildrootdir}/usr
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/libcrypto.pc
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/libssl.pc
+  cat  %{_buildrootdir}/%{_libdir}/pkgconfig/openssl.pc
+  pushd %{_rpmdir}
+  rm -f openssl-*.rpm
+  popd
+  popd
+%endif
+
+# We need to disable exit on error temporarily for the following scripts:
+set +e
+%if 0%{?use_dts}
+source scl_source enable devtoolset-%{dts_version}
+%endif
+%if 0%{?use_rustts}
+source scl_source enable rust-toolset-%{rust_toolset_version}
+%endif
+
+# Build and install local node if needed
+# ======================================
+%if %{use_bundled_nodejs}
+  build_bundled_package 'nodejs-8*.rpm' 'nodejs-*.rpm' %{SOURCE304}
+  export MOZ_NODEJS=$PACKAGE_DIR/usr/bin/node
+%else
+  export MOZ_NODEJS=/usr/bin/node
+%endif
+
+mkdir -p my_rust_vendor
+cd my_rust_vendor
+%{__tar} xf %{SOURCE2}
+cd -
+mkdir -p .cargo
+cat > .cargo/config <<EOL
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "`pwd`/my_rust_vendor"
+EOL
+
+export CARGO_HOME=.cargo
+cargo install cbindgen
+export PATH=`pwd`/.cargo/bin:$PATH
+export CBINDGEN=`pwd`/.cargo/bin/cbindgen
+
 
 %if %{?system_sqlite}
 # Do not proceed with build if the sqlite require would be broken:
@@ -739,27 +852,16 @@ case "%{sqlite_build_version}" in
 esac
 %endif
 
-# We need to disable exit on error temporarily for the following scripts:
-set +e
-%if 0%{?use_dts}
-source scl_source enable devtoolset-%{dts_version}
-%endif
-%if 0%{?use_rustts}
-source scl_source enable rust-toolset-%{rst_version}
-%endif
-
-set -e
-# Hack for missing shell when building in brew on RHEL6
-%if 0%{?rhel} == 6
-export SHELL=/bin/sh
-%endif
-
-echo "Generate big endian version of config/external/icu/data/icud58l.dat"
 %if 0%{?big_endian}
-  ./mach python intl/icu_sources_data.py .
-  ls -l config/external/icu/data
-  rm -f config/external/icu/data/icudt*l.dat
+echo "Generate big endian version of config/external/icu/data/icud64l.dat"
+# ./mach python intl/icu_sources_data.py .
+# rm -f config/external/icu/data/icudt*l.dat
+ mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
+ ls -l config/external/icu/data
 %endif
+
+mkdir %{_buildrootdir}/bin || :
+cp %{SOURCE28} %{_buildrootdir}/bin || :
 
 # Update the various config.guess to upstream release for aarch64 support
 find ./ -name config.guess -exec cp /usr/lib/rpm/config.guess {} ';'
@@ -808,10 +910,16 @@ export LDFLAGS=$MOZ_LINK_FLAGS
 
 export PREFIX='%{_prefix}'
 export LIBDIR='%{_libdir}'
+export CC=gcc
+export CXX=g++
 
 MOZ_SMP_FLAGS=-j1
-# On x86 architectures, Mozilla can build up to 4 jobs at once in parallel,
-# however builds tend to fail on other arches when building in parallel.
+# More than two build tasks can lead to OOM gcc crash.
+%if 0%{?rhel} < 8
+[ -z "$RPM_BUILD_NCPUS" ] && \
+     RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
+[ "$RPM_BUILD_NCPUS" -ge 2 ] && MOZ_SMP_FLAGS=-j2
+%else
 %ifarch %{ix86} x86_64 ppc ppc64 ppc64le aarch64
 [ -z "$RPM_BUILD_NCPUS" ] && \
      RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
@@ -819,19 +927,16 @@ MOZ_SMP_FLAGS=-j1
 [ "$RPM_BUILD_NCPUS" -ge 4 ] && MOZ_SMP_FLAGS=-j4
 [ "$RPM_BUILD_NCPUS" -ge 8 ] && MOZ_SMP_FLAGS=-j8
 %endif
+%endif
 
 %if 0%{?bundle_gtk3}
 # gtk3-private-setup-flags-env.inc
 %include_file %{SOURCE205}
 %endif
 
-#make -f client.mk build STRIP="/bin/true" MOZ_MAKE_FLAGS="$MOZ_SMP_FLAGS" MOZ_SERVICES_SYNC="1"
 export MOZ_MAKE_FLAGS="$MOZ_SMP_FLAGS"
 export MOZ_SERVICES_SYNC="1"
 export STRIP=/bin/true
-%if 0%{?rhel} == 8
-export LLVM_CONFIG=/usr/bin/llvm-config-64
-%endif
 ./mach build -v
 
 # create debuginfo for crash-stats.mozilla.com
@@ -1027,7 +1132,6 @@ echo "%%lang($language_short) %{langpackdir}/langpack-$language_short@firefox.mo
 
 # Table of fallbacks for each language
 # please file a bug at bugzilla.redhat.com if the assignment is incorrect
-create_default_langpack "bn-IN" "bn"
 create_default_langpack "es-AR" "es"
 create_default_langpack "fy-NL" "fy"
 create_default_langpack "ga-IE" "ga"
@@ -1040,7 +1144,7 @@ create_default_langpack "pa-IN" "pa"
 create_default_langpack "pt-PT" "pt"
 create_default_langpack "sv-SE" "sv"
 create_default_langpack "zh-TW" "zh"
-%endif # build_langpacks
+%endif
 
 # Keep compatibility with the old preference location.
 %{__mkdir_p} %{buildroot}%{mozappdir}/defaults/preferences
@@ -1098,8 +1202,6 @@ chmod 644 %{buildroot}%{mozappdir}/distribution/extensions/chrome-gnome-shell@gn
 %endif
 #---------------------------------------------------------------------
 
-
-
 %preun
 # is it a final removal?
 if [ $1 -eq 0 ]; then
@@ -1114,6 +1216,8 @@ rm -rf %{_srcrpmdir}/gtk3-private-%{gtk3_nvr}*.src.rpm
 find %{_rpmdir} -name "gtk3-private-*%{gtk3_nvr}*.rpm" -delete
 rm -rf %{_srcrpmdir}/libffi*.src.rpm
 find %{_rpmdir} -name "libffi*.rpm" -delete
+rm -rf %{_srcrpmdir}/openssl*.src.rpm
+find %{_rpmdir} -name "openssl*.rpm" -delete
 
 %post
 update-desktop-database &> /dev/null || :
@@ -1160,11 +1264,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/browser/defaults/preferences
 %{mozappdir}/browser/features/*.xpi
 %{mozappdir}/distribution/distribution.ini
-# That's Windows only
-%ghost %{mozappdir}/browser/features/aushelper@mozilla.org.xpi
 %attr(644, root, root) %{mozappdir}/browser/blocklist.xml
-%dir %{mozappdir}/browser/extensions
-%{mozappdir}/browser/extensions/*
 %if %{build_langpacks}
 %dir %{langpackdir}
 %endif
@@ -1197,7 +1297,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/platform.ini
 %{mozappdir}/plugin-container
 %{mozappdir}/gmp-clearkey
-%{mozappdir}/fonts/EmojiOneMozilla.ttf
+%{mozappdir}/fonts/*.ttf
 %if !%{?system_libicu}
 #%{mozappdir}/icudt*.dat
 %endif
@@ -1221,32 +1321,79 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Mon Sep  2 2019 Jan Horak <jhorak@redhat.com> - 60.9.0-1
-- Update to 60.9.0 ESR
+* Tue Apr 07 2020 Jan Horak <jhorak@redhat.com> - 68.7.0-2
+- Update to 68.7.0 build3
 
-* Wed Jul 3 2019 Jan Horak <jhorak@redhat.com> - 60.8.0-1
-- Update to 60.8.0 ESR
+* Mon Apr  6 2020 Jan Horak <jhorak@redhat.com> - 68.6.1-1
+- Update to 68.6.1 ESR
 
-* Thu Jun 20 2019 Jan Horak <jhorak@redhat.com> - 60.7.2-3
-- Update to 60.7.2 ESR
+* Wed Mar 04 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.6.0 build1
 
-* Wed Jun 19 2019 Martin Stransky <stransky@redhat.com> - 60.7.1-1
-- Updated to 60.7.1 ESR
+* Mon Feb 24 2020 Martin Stransky <stransky@redhat.com> - 68.5.0-3
+- Added fix for rhbz#1805667
+- Enabled mzbz@1170092 - Firefox prefs at /etc
 
-* Wed May 15 2019 Martin Stransky <stransky@redhat.com> - 60.7.0-1
-- Updated to 60.7.0 ESR
+* Fri Feb 07 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.5.0 build2
 
-* Thu May 9 2019 Martin Stransky <stransky@redhat.com> - 60.6.3-1
-- Updated to 60.6.3 ESR
+* Wed Feb 05 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.5.0 build1
 
-* Tue May 7 2019 Martin Stransky <stransky@redhat.com> - 60.6.2-1
-- Updated to 60.6.2 ESR
+* Wed Jan 08 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.1esr build1
 
-* Mon Mar 27 2019 Martin Stransky <stransky@redhat.com> - 60.6.1-2
-- Added fix for mozbz#526293 - show remote locations on file chooser dialog.
+* Fri Jan 03 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.0esr build1
 
-* Mon Mar 25 2019 Martin Stransky <stransky@redhat.com> - 60.6.1-1
-- Update to 60.6.1 ESR (Build 1)
+* Wed Dec 18 2019 Jan Horak <jhorak@redhat.com>
+- Fix for wrong intl.accept_lang when using non en-us langpack
+
+* Wed Nov 27 2019 Martin Stransky <stransky@redhat.com> - 68.3.0-1
+- Update to 68.3.0 ESR
+
+* Thu Oct 24 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-4
+- Added patch for TLS 1.3 support.
+
+* Wed Oct 23 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-3
+- Rebuild
+
+* Mon Oct 21 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-2
+- Rebuild
+
+* Thu Oct 17 2019 Martin Stransky <stransky@redhat.com> - 68.2.0-1
+- Update to 68.2.0 ESR
+
+* Thu Oct 10 2019 Martin Stransky <stransky@redhat.com> - 68.1.0-6
+- Enable system nss on RHEL6
+
+* Thu Sep  5 2019 Jan Horak <jhorak@redhat.com> - 68.1.0-2
+- Enable building langpacks
+
+* Wed Aug 28 2019 Jan Horak <jhorak@redhat.com> - 68.1.0-1
+- Update to 68.1.0 ESR
+
+* Mon Aug 5 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-4
+- Enable system nss
+
+* Mon Jul 29 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-3
+- Enable official branding
+
+* Fri Jul 26 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-2
+- Enabled PipeWire on RHEL8
+
+* Fri Jul 26 2019 Martin Stransky <stransky@redhat.com> - 68.0.1-1
+- Updated to 68.0.1 ESR
+
+* Tue Jul 16 2019 Jan Horak <jhorak@redhat.com> - 68.0-0.11
+- Update to 68.0 ESR
+
+* Tue Jun 25 2019 Martin Stransky <stransky@redhat.com> - 68.0-0.10
+- Updated to 68.0 alpha 13
+- Enabled second arches
+
+* Fri Mar 22 2019 Martin Stransky <stransky@redhat.com> - 68.0-0.1
+- Updated to 68.0 alpha
 
 * Fri Mar 15 2019 Martin Stransky <stransky@redhat.com> - 60.6.0-3
 - Added Google API keys (mozbz#1531176)
