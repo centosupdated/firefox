@@ -550,6 +550,7 @@ https://extensions.gnome.org.
 %endif
 %patch234 -p1 -b .rhbz-1821418
 
+
 #ARM run-time patch
 #%ifarch aarch64
 #%patch226 -p1 -b .1354671
