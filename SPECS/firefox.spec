@@ -1384,6 +1384,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Jun 22 2020 CentOS Sources <bugs@centos.org> - 68.9.0-1.el8.centos
+- Apply debranding changes
+
 * Fri May 29 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.9.0 build1
 - Added patch for pipewire 0.3
