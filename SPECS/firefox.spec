@@ -1,12 +1,6 @@
 # Set for local builds only
 %global disable_toolsets  0
 
-%ifarch %{arm}
-%if %{defined el8}
-%undefine _debugsource_packages
-%endif
-%endif
-
 # Use system nspr/nss? FIXME
 %if 0%{?rhel} == 8
 %global system_nss        1
@@ -102,6 +96,21 @@
 %global libvpx_version 1.4.0
 %endif
 
+%global rhel_minor_version -1
+%if "%{?dist}" == "el8"
+%global rhel_minor_version 3
+%endif
+%if "%{?dist}" == ".el8_2"
+%global rhel_minor_version 2
+%endif
+%if "%{?dist}" == ".el8_1"
+%global rhel_minor_version 1
+%endif
+%if "%{?dist}" == ".el8_0"
+%global rhel_minor_version 0
+%endif
+
+
 %if 0%{?system_nss}
 %global nspr_version 4.21
 # NSS/NSPR quite often ends in build override, so as requirement the version
@@ -171,7 +180,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.8.0
+Version:        68.9.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -184,7 +193,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200429.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200529.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
@@ -226,6 +235,7 @@ Patch1000:      python-2.7.patch
 Patch1001:      build-ppc64le-inline.patch
 Patch1002:      python-2.7-gcc8-fix.patch
 Patch1003:      python-missing-utimensat.patch
+Patch1004:      build-icu-make.patch
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
 Patch1:         no-rust-lto.patch
 Patch2:         rust-network-check.patch
@@ -247,6 +257,7 @@ Patch231:        firefox-pipewire.patch
 Patch232:        firefox-rhel6-hugepage.patch
 Patch233:        firefox-rhel6-nss-tls1.3.patch
 Patch234:        rhbz-1821418.patch
+Patch235:        firefox-pipewire-0-3.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -254,6 +265,16 @@ Patch402:        mozilla-1196777.patch
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
 Patch502:        mozilla-1603112-accept-lang.patch
+Patch503:        mozilla-s390-context.patch
+Patch504:        mozilla-nestegg-big-endian.patch
+Patch505:        mozilla-bmo1005535.patch
+Patch506:        mozilla-bmo1504834-part1.patch
+Patch507:        mozilla-bmo1504834-part2.patch
+Patch508:        mozilla-bmo1504834-part3.patch
+Patch509:        mozilla-bmo1504834-part4.patch
+Patch510:        mozilla-bmo1554971.patch
+Patch511:        mozilla-bmo1602730.patch
+Patch512:        mozilla-bmo849632.patch
 
 # CentOS patches
 %if 0%{?centos}
@@ -517,14 +538,17 @@ https://extensions.gnome.org.
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
 %if 0%{?rhel} == 8
+  %if 0%{?rhel_minor_version} >= 3
+%patch235 -p1 -b .pipewire-0-3
+  %else
 %patch231 -p1 -b .pipewire
+  %endif
 %endif
 %if 0%{?rhel} == 6
 %patch232 -p1 -b .hugepage
 %patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
 %patch234 -p1 -b .rhbz-1821418
-
 
 #ARM run-time patch
 #%ifarch aarch64
@@ -541,7 +565,18 @@ https://extensions.gnome.org.
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
 %patch502 -p1 -b .1603112-accept-lang
+%patch503 -p1 -b .mozilla-s390-context
+%patch504 -p1 -b .mozilla-nestegg-big-endian
+%patch505 -p1 -b .mozilla-bmo1005535
+%patch506 -p1 -b .mozilla-bmo1504834-part1
+%patch507 -p1 -b .mozilla-bmo1504834-part2
+%patch508 -p1 -b .mozilla-bmo1504834-part3
+%patch509 -p1 -b .mozilla-bmo1504834-part4
+%patch510 -p1 -b .mozilla-bmo1554971
+%patch511 -p1 -b .mozilla-bmo1602730
+%patch512 -p1 -b .mozilla-bmo849632
 %patch1001 -p1 -b .ppc64le-inline
+%patch1004 -p1 -b .icu-make
 
 # CentOS patches
 %if 0%{?centos}
@@ -599,17 +634,13 @@ echo "ac_add_options --enable-system-hunspell" >> .mozconfig
 echo "ac_add_options --enable-debug" >> .mozconfig
 echo "ac_add_options --disable-optimize" >> .mozconfig
 %else
-%global optimize_flags "none"
-%ifnarch s390 s390x
 %global optimize_flags "-g -O2"
+%ifarch s390 s390x
+%global optimize_flags "-g -O1"
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
-%if %{defined el8}
-%global optimize_flags "-g0 -O2 -fno-schedule-insns -fno-lto"
-%else
 %global optimize_flags "-g -O2 -fno-schedule-insns"
-%endif
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -881,10 +912,11 @@ esac
 
 %if 0%{?big_endian}
 echo "Generate big endian version of config/external/icu/data/icud64l.dat"
-# ./mach python intl/icu_sources_data.py .
-# rm -f config/external/icu/data/icudt*l.dat
- mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
+ ./mach python intl/icu_sources_data.py .
+ rm -f config/external/icu/data/icudt*l.dat
+# mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
  ls -l config/external/icu/data
+ cat /tmp/icu-make*
 %endif
 
 mkdir %{_buildrootdir}/bin || :
@@ -925,21 +957,11 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
 # (OOM when linking, rhbz#1238225)
 export MOZ_DEBUG_FLAGS=" "
 %endif
-%ifarch %{arm}
-%if %{defined el8}
-MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
-export MOZ_DEBUG_FLAGS=" "
-%endif
-%endif
 %ifarch s390 %{arm} ppc aarch64 i686
 MOZ_LINK_FLAGS="-Wl,--no-keep-memory -Wl,--reduce-memory-overheads"
 %endif
 %ifarch %{arm}
 export RUSTFLAGS="-Cdebuginfo=0"
-%if %{defined el8}
-MOZ_LINK_FLAGS="-Wl,--no-keep-memory"
-echo "ac_add_options --enable-linker=gold" >> .mozconfig
-%endif
 %endif
 export CFLAGS=$MOZ_OPT_FLAGS
 export CXXFLAGS=$MOZ_OPT_FLAGS
@@ -1362,6 +1384,13 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri May 29 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.9.0 build1
+- Added patch for pipewire 0.3
+
+* Mon May 11 2020 Jan Horak <jhorak@redhat.com>
+- Added s390x specific patches
+
 * Wed Apr 29 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.8.0 build1
 
