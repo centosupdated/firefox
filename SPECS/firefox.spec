@@ -19,6 +19,11 @@
 %define use_bundled_python_2 1
 %define use_bundled_python_3 1
 %endif
+
+%if 0%{?flatpak:1}
+%define use_bundled_python_2 1
+%endif
+
 %define bundle_gnome_extension 0
 
 # Don't use system hunspell for now
@@ -180,7 +185,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.9.0
+Version:        68.10.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -193,7 +198,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200529.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200626.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
@@ -550,7 +555,6 @@ https://extensions.gnome.org.
 %endif
 %patch234 -p1 -b .rhbz-1821418
 
-
 #ARM run-time patch
 #%ifarch aarch64
 #%patch226 -p1 -b .1354671
@@ -824,7 +828,7 @@ function build_bundled_package() {
 %endif
 %if 0%{?use_bundled_python_2}
     pushd %{_builddir}/python2/Python-%{bundled_python_version_2}
-    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib"
+    ./configure --prefix="%{_buildrootdir}" --exec-prefix="%{_buildrootdir}" --libdir="%{_buildrootdir}/lib" || cat config.log
     make %{?_smp_mflags} install V=1
     popd
 %endif
@@ -1385,6 +1389,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri Jun 26 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.10.0 build1
+
 * Fri May 29 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.9.0 build1
 - Added patch for pipewire 0.3
