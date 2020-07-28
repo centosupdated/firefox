@@ -96,7 +96,22 @@
 %global libvpx_version 1.4.0
 %endif
 
-%if %{?system_nss}
+%global rhel_minor_version -1
+%if "%{?dist}" == "el8"
+%global rhel_minor_version 3
+%endif
+%if "%{?dist}" == ".el8_2"
+%global rhel_minor_version 2
+%endif
+%if "%{?dist}" == ".el8_1"
+%global rhel_minor_version 1
+%endif
+%if "%{?dist}" == ".el8_0"
+%global rhel_minor_version 0
+%endif
+
+
+%if 0%{?system_nss}
 %global nspr_version 4.21
 # NSS/NSPR quite often ends in build override, so as requirement the version
 # we're building against could bring us some broken dependencies from time to time.
@@ -165,8 +180,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.3.0
-Release:        1%{?pre_tag}%{?dist}
+Version:        68.9.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -178,11 +193,15 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20191127.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200529.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
+%if 0%{?centos}
+Source12:       firefox-centos-default-prefs.js
+%else
 Source12:       firefox-redhat-default-prefs.js
+%endif
 Source20:       firefox.desktop
 Source21:       firefox.sh.in
 Source23:       firefox.1
@@ -216,49 +235,52 @@ Patch1000:      python-2.7.patch
 Patch1001:      build-ppc64le-inline.patch
 Patch1002:      python-2.7-gcc8-fix.patch
 Patch1003:      python-missing-utimensat.patch
+Patch1004:      build-icu-make.patch
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1699374
 Patch1:         no-rust-lto.patch
 Patch2:         rust-network-check.patch
-Patch3:         mozilla-build-arm.patch
 Patch4:         build-mozconfig-fix.patch
-Patch5:         build-gdk-version.patch
 Patch6:         build-nss-version.patch
 Patch7:         firefox-debugedits-error.patch
 Patch8:         firefox-dont-check-binary.patch
 Patch9:         nss-build-mozilla-1564499.patch
 Patch26:        build-icu-big-endian.patch
-# Also fixes s390x: https://bugzilla.mozilla.org/show_bug.cgi?id=1376268
-Patch29:        build-big-endian.patch
-# Always feel lucky for unsupported platforms:
-# https://bugzilla.mozilla.org/show_bug.cgi?id=1347128
-Patch37:        build-jit-atomic-always-lucky.patch
-Patch40:        build-aarch64-skia.patch
 Patch41:        build-debug-qcms.patch
-Patch43:        xulrunner-24.0-jemalloc-ppc.patch
-Patch45:        build-disable-elfhack.patch
 
 # Fedora/RHEL specific patches
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
-Patch225:        mozilla-1005640-accept-lang.patch
 #ARM run-time patch
 #Patch226:        rhbz-1354671.patch
-Patch230:        rhbz-1503632-nss.patch
 Patch231:        firefox-pipewire.patch
 Patch232:        firefox-rhel6-hugepage.patch
 Patch233:        firefox-rhel6-nss-tls1.3.patch
+Patch234:        rhbz-1821418.patch
+Patch235:        firefox-pipewire-0-3.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
-Patch406:        mozilla-256180.patch
-#Patch413:        mozilla-1353817.patch
-Patch415:        mozilla-1436242.patch
 
 #Patch500:        debug.patch
 Patch501:        python-encode.patch
+Patch502:        mozilla-1603112-accept-lang.patch
+Patch503:        mozilla-s390-context.patch
+Patch504:        mozilla-nestegg-big-endian.patch
+Patch505:        mozilla-bmo1005535.patch
+Patch506:        mozilla-bmo1504834-part1.patch
+Patch507:        mozilla-bmo1504834-part2.patch
+Patch508:        mozilla-bmo1504834-part3.patch
+Patch509:        mozilla-bmo1504834-part4.patch
+Patch510:        mozilla-bmo1554971.patch
+Patch511:        mozilla-bmo1602730.patch
+Patch512:        mozilla-bmo849632.patch
 
-# Debian patches
+# CentOS patches
+%if 0%{?centos}
+Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
+%endif
 
 %if %{?system_nss}
 BuildRequires:  pkgconfig(nspr) >= %{nspr_version}
@@ -315,6 +337,7 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 
 BuildRequires:  scl-utils
 
+
 %if 0%{?rhel} == 8
 BuildRequires:  cargo
 BuildRequires:  rust >= %{rust_version}
@@ -336,10 +359,8 @@ BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
 %endif
 
 %if 0%{?use_bundled_python_2}
-#%if 0%{?rhel} == 6
 # Needed for Python in RHEL6
 BuildRequires:  openssl-devel
-#%endif
 %endif
 
 %if 0%{?rhel} == 8
@@ -476,7 +497,7 @@ https://extensions.gnome.org.
 
 %files -n firefox-gnome-shell-extension
 %{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
-%endif # bundle_gnome_extension
+%endif
 
 %prep
 %if 0%{?use_bundled_python_2}
@@ -503,40 +524,31 @@ https://extensions.gnome.org.
 %endif
 %patch9 -p1 -b .nss-build-mozilla-1564499
 
-#%patch29 -p1 -b .big-endian
-#%patch37 -p1 -b .jit-atomic-lucky
-#%patch40 -p1 -b .aarch64-skia
 %if %{?debug_build}
 %patch41 -p1 -b .build-debug-qcms
 %endif
-#%patch43 -p1 -b .jemalloc-ppc
 #%if 0%{?rhel} == 8
-#%patch45 -p1 -b .disable-elfhack
 #%endif
 
-#%patch3  -p1 -b .arm
 %patch4  -p1 -b .build-mozconfig-fix
-#%patch5  -p1 -b .gdk-version
 %patch6  -p1 -b .nss-version
 
 # Fedora patches
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
-#%patch224 -p1 -b .1170092
-#%patch225 -p1 -b .1005640-accept-lang
+%patch224 -p1 -b .1170092
 %if 0%{?rhel} == 8
+  %if 0%{?rhel_minor_version} >= 3
+%patch235 -p1 -b .pipewire-0-3
+  %else
 %patch231 -p1 -b .pipewire
+  %endif
 %endif
 %if 0%{?rhel} == 6
 %patch232 -p1 -b .hugepage
 %patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
-
-# This ensures no migration of certdb to sqlite on the RHEL6 and RHEL7.
-# This needs to stay for the future releases
-%if 0%{?rhel} < 8
-#%patch230 -p1 -b .1503632-nss
-%endif
+%patch234 -p1 -b .rhbz-1821418
 
 #ARM run-time patch
 #%ifarch aarch64
@@ -544,10 +556,6 @@ https://extensions.gnome.org.
 #%endif
 
 %patch402 -p1 -b .1196777
-#%patch406 -p1 -b .256180
-#%patch413 -p1 -b .1353817
-#%patch415 -p1 -b .1436242
-
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
@@ -556,7 +564,25 @@ https://extensions.gnome.org.
 
 #%patch500 -p1 -b .debug
 %patch501 -p1 -b .python-encode
+%patch502 -p1 -b .1603112-accept-lang
+%patch503 -p1 -b .mozilla-s390-context
+%patch504 -p1 -b .mozilla-nestegg-big-endian
+%patch505 -p1 -b .mozilla-bmo1005535
+%patch506 -p1 -b .mozilla-bmo1504834-part1
+%patch507 -p1 -b .mozilla-bmo1504834-part2
+%patch508 -p1 -b .mozilla-bmo1504834-part3
+%patch509 -p1 -b .mozilla-bmo1504834-part4
+%patch510 -p1 -b .mozilla-bmo1554971
+%patch511 -p1 -b .mozilla-bmo1602730
+%patch512 -p1 -b .mozilla-bmo849632
 %patch1001 -p1 -b .ppc64le-inline
+%patch1004 -p1 -b .icu-make
+
+# CentOS patches
+%if 0%{?centos}
+%patch10000 -p1 -b .mozilla-1238661
+%patch10001 -p1 -b .mozilla-1526653
+%endif
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
@@ -608,9 +634,9 @@ echo "ac_add_options --enable-system-hunspell" >> .mozconfig
 echo "ac_add_options --enable-debug" >> .mozconfig
 echo "ac_add_options --disable-optimize" >> .mozconfig
 %else
-%global optimize_flags "none"
-%ifnarch s390 s390x
 %global optimize_flags "-g -O2"
+%ifarch s390 s390x
+%global optimize_flags "-g -O1"
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
@@ -886,10 +912,11 @@ esac
 
 %if 0%{?big_endian}
 echo "Generate big endian version of config/external/icu/data/icud64l.dat"
-# ./mach python intl/icu_sources_data.py .
-# rm -f config/external/icu/data/icudt*l.dat
- mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
+ ./mach python intl/icu_sources_data.py .
+ rm -f config/external/icu/data/icudt*l.dat
+# mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
  ls -l config/external/icu/data
+ cat /tmp/icu-make*
 %endif
 
 mkdir %{_buildrootdir}/bin || :
@@ -1176,7 +1203,7 @@ create_default_langpack "pa-IN" "pa"
 create_default_langpack "pt-PT" "pt"
 create_default_langpack "sv-SE" "sv"
 create_default_langpack "zh-TW" "zh"
-%endif # build_langpacks
+%endif
 
 # Keep compatibility with the old preference location.
 %{__mkdir_p} %{buildroot}%{mozappdir}/defaults/preferences
@@ -1221,6 +1248,10 @@ sed -i -e "s/\[Crash Reporter\]/[Crash Reporter]\nEnabled=1/" %{buildroot}/%{moz
 %{__mkdir_p} %{buildroot}%{mozappdir}/distribution
 %{__cp} %{SOURCE26} %{buildroot}%{mozappdir}/distribution
 
+%if 0%{?centos}
+sed -i -e 's|Red Hat Enterprise|CentOS|' %{buildroot}%{mozappdir}/distribution/distribution.ini
+%endif
+
 # Remove copied libraries to speed up build
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozjs.so
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozalloc.so
@@ -1233,8 +1264,6 @@ rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libxul.so
 chmod 644 %{buildroot}%{mozappdir}/distribution/extensions/chrome-gnome-shell@gnome.org.xpi
 %endif
 #---------------------------------------------------------------------
-
-
 
 %preun
 # is it a final removal?
@@ -1298,11 +1327,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/browser/defaults/preferences
 %{mozappdir}/browser/features/*.xpi
 %{mozappdir}/distribution/distribution.ini
-# That's Windows only
-#%exclude %{mozappdir}/browser/features/aushelper@mozilla.org.xpi
 %attr(644, root, root) %{mozappdir}/browser/blocklist.xml
-#%dir %{mozappdir}/browser/extensions
-#%{mozappdir}/browser/extensions/*
 %if %{build_langpacks}
 %dir %{langpackdir}
 %endif
@@ -1359,6 +1384,47 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri May 29 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.9.0 build1
+- Added patch for pipewire 0.3
+
+* Mon May 11 2020 Jan Horak <jhorak@redhat.com>
+- Added s390x specific patches
+
+* Wed Apr 29 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.8.0 build1
+
+* Thu Apr 23 2020 Martin Stransky <stransky@redhat.com> - 68.7.0-3
+- Added fix for rhbz#1821418
+
+* Tue Apr 07 2020 Jan Horak <jhorak@redhat.com> - 68.7.0-2
+- Update to 68.7.0 build3
+
+* Mon Apr  6 2020 Jan Horak <jhorak@redhat.com> - 68.6.1-1
+- Update to 68.6.1 ESR
+
+* Wed Mar 04 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.6.0 build1
+
+* Mon Feb 24 2020 Martin Stransky <stransky@redhat.com> - 68.5.0-3
+- Added fix for rhbz#1805667
+- Enabled mzbz@1170092 - Firefox prefs at /etc
+
+* Fri Feb 07 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.5.0 build2
+
+* Wed Feb 05 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.5.0 build1
+
+* Wed Jan 08 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.1esr build1
+
+* Fri Jan 03 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.4.0esr build1
+
+* Wed Dec 18 2019 Jan Horak <jhorak@redhat.com>
+- Fix for wrong intl.accept_lang when using non en-us langpack
+
 * Wed Nov 27 2019 Martin Stransky <stransky@redhat.com> - 68.3.0-1
 - Update to 68.3.0 ESR
 

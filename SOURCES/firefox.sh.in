@@ -250,6 +250,9 @@ done
 # Linux version specific environment variables
 %RHEL_ENV_VARS%
 
+# Don't throw "old profile" dialog box.
+export MOZ_ALLOW_DOWNGRADE=1
+
 # Make sure at-spi-bus is running
 if ! dbus-send --session            \
      --dest=org.freedesktop.DBus    \
