@@ -1,7 +1,7 @@
 18a8f30a0356c751b8d0ea6f76e764cab13ee046 SOURCES/Python-2.7.13.tar.xz
-4ed7ca418a2f4c5aefb5dd41fa347df70158eb1f SOURCES/cbindgen-vendor.tar.xz
-6c502a8d2379c761250781b313db53d7a270985e SOURCES/firefox-68.10.0esr.source.tar.xz
-797fa9f6c7235355de27e9ff5b9e99048977cd13 SOURCES/firefox-langpacks-68.10.0esr-20200626.tar.xz
+a9effcc06cf80eaa22f12c1f7d6aa4266a1c4966 SOURCES/cbindgen-vendor.tar.xz
+445acbf7b7b8f75374ee6347bb6f45748511bcf9 SOURCES/firefox-68.11.0esr.source.tar.xz
+04e60341fff344f351044017d00112fc807eb020 SOURCES/firefox-langpacks-68.11.0esr-20200724.tar.xz
 0de63f863b158454b9429234b52ed28a397ec45c SOURCES/gtk3-private-3.22.26-1.el6.src.rpm
 e188ab1a444697bc649e223c28389d82ca94c472 SOURCES/libffi-3.0.13-18.el7_3.src.rpm
 4f8d3bf2483d95261ff90742ecec82d6a899eca3 SOURCES/nodejs-8.11.4-1.3.fc27.src.rpm
