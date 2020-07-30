@@ -185,7 +185,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        68.10.0
+Version:        68.11.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -198,7 +198,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200626.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20200723.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source10:       firefox-mozconfig
@@ -554,7 +554,6 @@ https://extensions.gnome.org.
 %patch233 -p1 -b .rhel6-nss-tls1.3
 %endif
 %patch234 -p1 -b .rhbz-1821418
-
 
 #ARM run-time patch
 #%ifarch aarch64
@@ -1390,6 +1389,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Thu Jul 23 2020 Jan Horak <jhorak@redhat.com>
+- Update to 68.11.0 build1
+
 * Fri Jun 26 2020 Jan Horak <jhorak@redhat.com>
 - Update to 68.10.0 build1
 
