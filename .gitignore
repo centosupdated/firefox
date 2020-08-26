@@ -1,8 +1,8 @@
 SOURCES/Python-2.7.13.tar.xz
 SOURCES/Python-3.6.8.tar.xz
 SOURCES/cbindgen-vendor.tar.xz
-SOURCES/firefox-68.11.0esr.source.tar.xz
-SOURCES/firefox-langpacks-68.11.0esr-20200723.tar.xz
+SOURCES/firefox-68.12.0esr.source.tar.xz
+SOURCES/firefox-langpacks-68.12.0esr-20200820.tar.xz
 SOURCES/gtk3-private-3.22.26-1.el6.src.rpm
 SOURCES/libffi-3.0.13-18.el7_3.src.rpm
 SOURCES/nodejs-8.11.4-1.3.fc27.src.rpm
