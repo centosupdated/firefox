@@ -1,6 +1,12 @@
 # Set for local builds only
 %global disable_toolsets  0
 
+%ifarch %{arm}
+%if %{defined el8}
+%undefine _debugsource_packages
+%endif
+%endif
+
 %ifarch i686
 # no debug package for the i686 because oom on i686 with debuginfos
 %global debug_package %{nil}
@@ -707,7 +713,11 @@ echo "ac_add_options --disable-optimize" >> .mozconfig
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
+%if %{defined el8}
+%global optimize_flags "-g0 -O2 -fno-schedule-insns -fno-lto"
+%else
 %global optimize_flags "-g -O2 -fno-schedule-insns"
+%endif
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -1088,6 +1098,13 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
 # overrides the -g1 from line above and breaks building on s390
 # (OOM when linking, rhbz#1238225)
 export MOZ_DEBUG_FLAGS=" "
+%endif
+
+%ifarch %{arm}
+%if %{defined el8}
+MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
+export MOZ_DEBUG_FLAGS=" "
+%endif
 %endif
 
 # We don't wantfirefox to use CK_GCM_PARAMS_V3 in nss
