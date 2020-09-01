@@ -1,12 +1,6 @@
 # Set for local builds only
 %global disable_toolsets  0
 
-%ifarch %{arm}
-%if %{defined el8}
-%undefine _debugsource_packages
-%endif
-%endif
-
 %ifarch i686
 # no debug package for the i686 because oom on i686 with debuginfos
 %global debug_package %{nil}
@@ -39,6 +33,7 @@
 %endif
 %if 0%{?rhel} == 7
 %global system_nss        1
+%global bundle_nss        1
 %endif
 %if 0%{?rhel} == 6
 %global bundle_nss        1
@@ -216,7 +211,7 @@
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
 Version:        78.2.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -407,7 +402,7 @@ BuildRequires:  openssl-devel
   %if 0%{?rhel_minor_version} >= 3
 BuildRequires:  pkgconfig(libpipewire-0.3)
   %else
-BuildRequires:  pipewire-devel
+BuildRequires:  pkgconfig(libpipewire-0.2)
   %endif
 %endif
 
@@ -619,7 +614,7 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch224 -p1 -b .1170092
 %if 0%{?rhel} == 8
   %if 0%{?rhel_minor_version} >= 3
-#TEMP disable %patch235 -p1 -b .pipewire-0-3
+%patch235 -p1 -b .pipewire-0-3
   %else
 %patch231 -p1 -b .pipewire
   %endif
@@ -712,11 +707,7 @@ echo "ac_add_options --disable-optimize" >> .mozconfig
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
-%if %{defined el8}
-%global optimize_flags "-g0 -O2 -fno-schedule-insns -fno-lto"
-%else
 %global optimize_flags "-g -O2 -fno-schedule-insns"
-%endif
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -1099,13 +1090,6 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
 export MOZ_DEBUG_FLAGS=" "
 %endif
 
-%ifarch %{arm}
-%if %{defined el8}
-MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
-export MOZ_DEBUG_FLAGS=" "
-%endif
-%endif
-
 # We don't wantfirefox to use CK_GCM_PARAMS_V3 in nss
 MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -DNSS_PKCS11_3_0_STRICT"
 
@@ -1479,7 +1463,6 @@ if [ $1 -eq 0 ]; then
   %{__rm} -rf %{mozappdir}/components
   %{__rm} -rf %{mozappdir}/extensions
   %{__rm} -rf %{mozappdir}/plugins
-  %{__rm} -rf %{langpackdir}
 fi
 
 %clean
@@ -1538,9 +1521,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/browser/defaults/preferences
 %{mozappdir}/browser/features/*.xpi
 %{mozappdir}/distribution/distribution.ini
-#%if %{build_langpacks}
-#%dir %{langpackdir}
-#%endif
+%if %{build_langpacks}
+%dir %{langpackdir}
+%endif
 %{mozappdir}/browser/omni.ja
 %{mozappdir}/run-mozilla.sh
 %{mozappdir}/application.ini
@@ -1600,7 +1583,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue Aug 18 2020 Jan Horak <jhorak@redhat.com> - 78.2.0-2
+* Tue Aug 18 2020 Jan Horak <jhorak@redhat.com> - 78.2.0-3
 - Update to 78.2.0 build1
 
 * Fri Jul 24 2020 Jan Horak <jhorak@redhat.com>
