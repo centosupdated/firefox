@@ -1,12 +1,6 @@
 # Set for local builds only
 %global disable_toolsets  0
 
-%ifarch %{arm}
-%if %{defined el8}
-%undefine _debugsource_packages
-%endif
-%endif
-
 %ifarch i686
 # no debug package for the i686 because oom on i686 with debuginfos
 %global debug_package %{nil}
@@ -199,7 +193,7 @@
 
 %global mozappdir     %{_libdir}/%{name}
 %global mozappdirdev  %{_libdir}/%{name}-devel-%{version}
-%global langpackdir   %{mozappdir}/distribution/extensions
+%global langpackdir   %{mozappdir}/langpacks
 %global tarballdir    %{name}-%{version}
 %global pre_version   esr
 #global pre_tag       alpha
@@ -216,7 +210,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.3.0
+Version:        78.4.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -229,7 +223,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20200918.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20201016.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -290,7 +284,6 @@ Patch232:        firefox-rhel6-hugepage.patch
 Patch233:        firefox-rhel6-nss-tls1.3.patch
 Patch234:        rhbz-1821418.patch
 Patch235:        firefox-pipewire-0-3.patch
-Patch236:        fedora-shebang-build.patch
 
 # Upstream patches
 Patch402:        mozilla-1196777.patch
@@ -324,6 +317,7 @@ Patch602:        rhel6-mach-fail.patch
 Patch603:        rhel6-zconst.patch
 Patch604:        rhel6-auxvh.patch
 Patch605:        rhel6-abiv2-mozbz1642174.patch
+Patch606:        rhel6-mozilla.sh.patch
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -641,7 +635,6 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
   %endif
 %endif
 
-#%patch236 -p1 -b .fedora-shebang-build
 
 %if 0%{?rhel} == 6
 %patch232 -p1 -b .hugepage
@@ -681,6 +674,7 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch603 -p1 -b .rhel6-zconst
 %patch604 -p1 -b .rhel6-auxvh
 %patch605 -p1 -b .rhel6-abiv2-mozbz1642174
+%patch606 -p1 -b .rhel6-mozilla-sh
 %endif
 
 # CentOS patches
@@ -739,11 +733,7 @@ echo "ac_add_options --disable-optimize" >> .mozconfig
 %endif
 %ifarch armv7hl
 # ARMv7 need that (rhbz#1426850)
-%if %{defined el8}
-%global optimize_flags "-g0 -O2 -fno-schedule-insns -fno-lto"
-%else
 %global optimize_flags "-g -O2 -fno-schedule-insns"
-%endif
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -1139,13 +1129,6 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
 # overrides the -g1 from line above and breaks building on s390
 # (OOM when linking, rhbz#1238225)
 export MOZ_DEBUG_FLAGS=" "
-%endif
-
-%ifarch %{arm}
-%if %{defined el8}
-MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
-export MOZ_DEBUG_FLAGS=" "
-%endif
 %endif
 
 # We don't wantfirefox to use CK_GCM_PARAMS_V3 in nss
@@ -1665,8 +1648,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu Sep 24 2020 CentOS Sources <bugs@centos.org> - 78.3.0-1.el8.centos
-- Apply debranding changes
+* Fri Oct 16 2020 Jan Horak <jhorak@redhat.com> - 78.4.0-1
+- Update to 78.4.0 build2
 
 * Fri Sep 18 2020 Jan Horak <jhorak@redhat.com>
 - Update to 78.3.0 build1
