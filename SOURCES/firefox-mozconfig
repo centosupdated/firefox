@@ -17,6 +17,7 @@ ac_add_options --with-mozilla-api-keyfile=../mozilla-api-key
 ac_add_options --with-google-location-service-api-keyfile=../google-api-key
 ac_add_options --with-google-safebrowsing-api-keyfile=../google-api-key
 ac_add_options --disable-av1
+ac_add_options --allow-addon-sideload
 
 export BUILD_OFFICIAL=1
 export MOZILLA_OFFICIAL=1

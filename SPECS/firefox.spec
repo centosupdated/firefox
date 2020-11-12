@@ -7,8 +7,11 @@
 %endif
 
 %global rhel_minor_version -1
+%if 0%{?flatpak:1}
+%global rhel_minor_version 4
+%endif
 %if "%{?dist}" == ".el8"
-%global rhel_minor_version 3
+%global rhel_minor_version 4
 %endif
 %if "%{?dist}" == ".el8_3"
 %global rhel_minor_version 3
@@ -210,7 +213,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.4.0
+Version:        78.4.1
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -223,7 +226,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20201016.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20201109.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -317,7 +320,7 @@ Patch602:        rhel6-mach-fail.patch
 Patch603:        rhel6-zconst.patch
 Patch604:        rhel6-auxvh.patch
 Patch605:        rhel6-abiv2-mozbz1642174.patch
-Patch606:        rhel6-mozilla.sh.patch
+Patch607:        rhel6-at-no-automount.patch
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -674,7 +677,7 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch603 -p1 -b .rhel6-zconst
 %patch604 -p1 -b .rhel6-auxvh
 %patch605 -p1 -b .rhel6-abiv2-mozbz1642174
-%patch606 -p1 -b .rhel6-mozilla-sh
+%patch607 -R -p1 -b .rhel6-at-no-automount
 %endif
 
 # CentOS patches
@@ -947,7 +950,19 @@ function build_bundled_package() {
   %filter_from_requires /libssl3.so.*/d
   %filter_from_requires /libnssutil3.so.*/d
   %filter_from_requires /libnspr4.so.*/d
+%endif
 
+%if 0%{?rhel} == 6
+  %filter_from_requires /libnss3.so.*/d
+  %filter_from_requires /libsmime3.so.*/d
+  %filter_from_requires /libssl3.so.*/d
+  %filter_from_requires /libnssutil3.so.*/d
+  %filter_from_requires /libnspr4.so.*/d
+  %filter_from_provides /libnss3.so.*/d
+  %filter_from_provides /libsmime3.so.*/d
+  %filter_from_provides /libssl3.so.*/d
+  %filter_from_provides /libnssutil3.so.*/d
+  %filter_from_provides /libnspr4.so.*/d
 %endif
 
 %if 0%{?bundle_gtk3}
@@ -1165,8 +1180,8 @@ MOZ_SMP_FLAGS=-j1
 [ -z "$RPM_BUILD_NCPUS" ] && \
      RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
 [ "$RPM_BUILD_NCPUS" -ge 2 ] && MOZ_SMP_FLAGS=-j2
-[ "$RPM_BUILD_NCPUS" -ge 4 ] && MOZ_SMP_FLAGS=-j4
-[ "$RPM_BUILD_NCPUS" -ge 8 ] && MOZ_SMP_FLAGS=-j4
+[ "$RPM_BUILD_NCPUS" -ge 4 ] && MOZ_SMP_FLAGS=-j3
+[ "$RPM_BUILD_NCPUS" -ge 8 ] && MOZ_SMP_FLAGS=-j3
 %endif
 %endif
 
@@ -1176,23 +1191,13 @@ cat /proc/meminfo
 MEM_AVAILABLE=$(grep MemAvailable /proc/meminfo | awk '{ print $2 }')
 
 # Usually the compiler processes can take 2 GB of memory at peaks
+set -x
 TASK_SIZE=4000000
 MEM_CONSTRAINED_JOBS=$(( MEM_AVAILABLE / TASK_SIZE ))
 CPU_AVAILABLE=$(/usr/bin/getconf _NPROCESSORS_ONLN)
+set +x
 # Pick the minimum from available CPUs or memory constrained number of jobs
-#MOZ_SMP_FLAGS=-j$([ "$CPU_AVAILABLE" -le "$MEM_CONSTRAINED_JOBS" ] && echo "$CPU_AVAILABLE" || echo "$MEM_CONSTRAINED_JOBS")
-
-cat /proc/meminfo
-# Free memory in kB
-
-MEM_AVAILABLE=$(grep MemAvailable /proc/meminfo | awk '{ print $2 }')
-
-# Usually the compiler processes can take 2 GB of memory at peaks
-TASK_SIZE=4000000
-MEM_CONSTRAINED_JOBS=$(( MEM_AVAILABLE / TASK_SIZE ))
-CPU_AVAILABLE=$(/usr/bin/getconf _NPROCESSORS_ONLN)
-# Pick the minimum from available CPUs or memory constrained number of jobs
-#MOZ_SMP_FLAGS=-j$([ "$CPU_AVAILABLE" -le "$MEM_CONSTRAINED_JOBS" ] && echo "$CPU_AVAILABLE" || echo "$MEM_CONSTRAINED_JOBS")
+#TEMP DISABLE MOZ_SMP_FLAGS=-j$([ "$CPU_AVAILABLE" -le "$MEM_CONSTRAINED_JOBS" ] && echo "$CPU_AVAILABLE" || echo "$MEM_CONSTRAINED_JOBS")
 
 %if 0%{?bundle_gtk3}
 # gtk3-private-setup-flags-env.inc
@@ -1648,6 +1653,16 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Tue Nov 10 2020 erack@redhat.com - 78.4.1-1
+- Update to 78.4.1
+- Filtering nss/nspr libs
+
+* Tue Nov 10 2020 Jan Horak <jhorak@redhat.com> - 78.4.0-3
+- Fixing flatpak build, fixing firefox.sh.in to not disable langpacks loading
+
+* Thu Oct 29 2020 Jan Horak <jhorak@redhat.com> - 78.4.0-2
+- Enable addon sideloading
+
 * Fri Oct 16 2020 Jan Horak <jhorak@redhat.com> - 78.4.0-1
 - Update to 78.4.0 build2
 
