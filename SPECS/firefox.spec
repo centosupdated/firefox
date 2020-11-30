@@ -213,7 +213,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.4.1
+Version:        78.5.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -226,7 +226,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20201109.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20201118.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -321,6 +321,9 @@ Patch603:        rhel6-zconst.patch
 Patch604:        rhel6-auxvh.patch
 Patch605:        rhel6-abiv2-mozbz1642174.patch
 Patch607:        rhel6-at-no-automount.patch
+
+# Flatpak patches
+Patch800:        rust-1.47.patch
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -666,6 +669,9 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch515 -p1 -b .mozilla-bmo1626236
 %patch516 -p1 -b .D87019-thin-vec-big-endian.diff
 
+%if 0%{?flatpak:1}
+%patch800 -p1 -b .rust-1.47
+%endif
 
 %patch1001 -p1 -b .ppc64le-inline
 %patch1004 -p1 -b .icu-make
@@ -1186,18 +1192,23 @@ MOZ_SMP_FLAGS=-j1
 %endif
 
 cat /proc/meminfo
-# Free memory in kB
 
-MEM_AVAILABLE=$(grep MemAvailable /proc/meminfo | awk '{ print $2 }')
+# Free memory in kB
+if grep -q MemAvailable /proc/meminfo; then
+    MEM_AVAILABLE=$(grep MemAvailable /proc/meminfo | awk '{ print $2 }')
+else
+    MEM_AVAILABLE=$(grep MemFree /proc/meminfo | awk '{ print $2 }')
+fi
 
 # Usually the compiler processes can take 2 GB of memory at peaks
-set -x
 TASK_SIZE=4000000
 MEM_CONSTRAINED_JOBS=$(( MEM_AVAILABLE / TASK_SIZE ))
+if [ $MEM_CONSTRAINED_JOBS -le 0 ]; then
+  MEM_CONSTRAINED_JOBS=1
+fi
 CPU_AVAILABLE=$(/usr/bin/getconf _NPROCESSORS_ONLN)
-set +x
 # Pick the minimum from available CPUs or memory constrained number of jobs
-#TEMP DISABLE MOZ_SMP_FLAGS=-j$([ "$CPU_AVAILABLE" -le "$MEM_CONSTRAINED_JOBS" ] && echo "$CPU_AVAILABLE" || echo "$MEM_CONSTRAINED_JOBS")
+MOZ_SMP_FLAGS=-j$([ "$CPU_AVAILABLE" -le "$MEM_CONSTRAINED_JOBS" ] && echo "$CPU_AVAILABLE" || echo "$MEM_CONSTRAINED_JOBS")
 
 %if 0%{?bundle_gtk3}
 # gtk3-private-setup-flags-env.inc
@@ -1653,9 +1664,11 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Nov 18 2020 Jan Horak <jhorak@redhat.com> - 78.5.0-1
+- Update to 78.5.0 build1
+
 * Tue Nov 10 2020 erack@redhat.com - 78.4.1-1
 - Update to 78.4.1
-- Filtering nss/nspr libs
 
 * Tue Nov 10 2020 Jan Horak <jhorak@redhat.com> - 78.4.0-3
 - Fixing flatpak build, fixing firefox.sh.in to not disable langpacks loading
