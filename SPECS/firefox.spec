@@ -129,7 +129,9 @@
 # Build as a debug package?
 %global debug_build       0
 
-%global default_bookmarks_file  %{_datadir}/bookmarks/default-bookmarks.html
+#%global default_bookmarks_file  %{_datadir}/bookmarks/default-bookmarks.html
+# need to use full path because of flatpak where datadir is /app/share
+%global default_bookmarks_file  /usr/share/bookmarks/default-bookmarks.html
 %global firefox_app_id  \{ec8030f7-c20a-464f-9b0e-13a3a9e97384\}
 # Minimal required versions
 %global cairo_version 1.13.1
@@ -213,7 +215,7 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.5.0
+Version:        78.6.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -226,7 +228,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20201118.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20201210.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -323,7 +325,6 @@ Patch605:        rhel6-abiv2-mozbz1642174.patch
 Patch607:        rhel6-at-no-automount.patch
 
 # Flatpak patches
-Patch800:        rust-1.47.patch
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -530,6 +531,12 @@ BuildRequires: libatomic
 BuildRequires: openssl-devel
 %endif
 
+%if 0%{?big_endian}
+  %if 0%{?flatpak}
+BuildRequires:  icu
+  %endif
+%endif
+
 Obsoletes:      mozilla <= 37:1.7.13
 Provides:       webclient
 
@@ -633,6 +640,12 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
+
+# fixing /usr/include in the patch for the flatpak build
+%if 0%{?flatpak}
+sed -ie 's|/usr/include|/app/include|' %_sourcedir/firefox-pipewire-0-3.patch
+%endif
+
 %if 0%{?rhel} == 8
   %if 0%{?rhel_minor_version} >= 3
 %patch235 -p1 -b .pipewire-0-3
@@ -669,9 +682,6 @@ echo "use_bundled_yasm      %{?use_bundled_yasm}"
 %patch515 -p1 -b .mozilla-bmo1626236
 %patch516 -p1 -b .D87019-thin-vec-big-endian.diff
 
-%if 0%{?flatpak:1}
-%patch800 -p1 -b .rust-1.47
-%endif
 
 %patch1001 -p1 -b .ppc64le-inline
 %patch1004 -p1 -b .icu-make
@@ -1104,12 +1114,19 @@ esac
 ./mach python -c "import sys;print(sys.path)"
 
 %if 0%{?big_endian}
+  %if 0%{?flatpak}
+echo "Generate big endian version of config/external/icu/data/icud58l.dat"
+icupkg -tb config/external/icu/data/icudt67l.dat config/external/icu/data/icudt67b.dat
+ls -l config/external/icu/data
+rm -f config/external/icu/data/icudt*l.dat
+  %else
 echo "Generate big endian version of config/external/icu/data/icud64l.dat"
  ./mach python intl/icu_sources_data.py .
  rm -f config/external/icu/data/icudt*l.dat
 # mv config/external/icu/data/icudt64l.dat config/external/icu/data/icudt64b.dat
  ls -l config/external/icu/data
  cat /tmp/icu-make*
+  %endif
 %endif
 
 mkdir %{_buildrootdir}/bin || :
@@ -1661,8 +1678,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Mon Nov 30 2020 CentOS Sources <bugs@centos.org> - 78.5.0-1.el8.centos
-- Apply debranding changes
+* Thu Dec 10 2020 Jan Horak <jhorak@redhat.com> - 78.6.0-1
+- Update to 78.6.0 build1
 
 * Wed Nov 18 2020 Jan Horak <jhorak@redhat.com> - 78.5.0-1
 - Update to 78.5.0 build1
