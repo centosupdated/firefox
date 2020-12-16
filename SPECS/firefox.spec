@@ -1678,6 +1678,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Dec 16 2020 CentOS Sources <bugs@centos.org> - 78.6.0-1.el8.centos
+- Apply debranding changes
+
 * Thu Dec 10 2020 Jan Horak <jhorak@redhat.com> - 78.6.0-1
 - Update to 78.6.0 build1
 
