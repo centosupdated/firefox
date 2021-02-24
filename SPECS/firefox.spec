@@ -215,8 +215,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.7.0
-Release:        2%{?dist}
+Version:        78.8.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -228,7 +228,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20210122.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20210217.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -1504,6 +1504,7 @@ create_default_langpack "zh-TW" "zh"
 ln -s %{mozappdir}/defaults/preferences $RPM_BUILD_ROOT/%{mozappdir}/browser/defaults/preferences
 # Default preferences
 %{__cp} %{SOURCE12} %{buildroot}%{mozappdir}/defaults/preferences/all-redhat.js
+sed -i -e 's|%PREFIX%|%{_prefix}|' %{buildroot}%{mozappdir}/defaults/preferences/all-redhat.js
 
 # System config dir
 %{__mkdir_p} %{buildroot}/%{_sysconfdir}/%{name}/pref
@@ -1684,8 +1685,14 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Wed Jan 27 2021 CentOS Sources <bugs@centos.org> - 78.7.0-2.el8.centos
-- Apply debranding changes
+* Wed Feb 17 2021 Eike Rathke <erack@redhat.com> - 78.8.0-1
+- Update to 78.8.0 build2
+
+* Tue Feb 09 2021 Eike Rathke <erack@redhat.com> - 78.7.1-1
+- Update to 78.7.1
+
+* Tue Feb 09 2021 Jan Horak <jhorak@redhat.com> - 78.7.0-3
+- Fixing install prefix for the homepage
 
 * Fri Jan 22 2021 Eike Rathke <erack@redhat.com> - 78.7.0-2
 - Update to 78.7.0 build2
