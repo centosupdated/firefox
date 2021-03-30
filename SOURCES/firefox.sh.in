@@ -39,12 +39,12 @@ cmdname=`basename $0`
 MOZ_ARCH=$(uname -m)
 case $MOZ_ARCH in
 	x86_64 | s390x | sparc64)
-		MOZ_LIB_DIR="/usr/lib64"
-		SECONDARY_LIB_DIR="/usr/lib"
+		MOZ_LIB_DIR="%PREFIX%/lib64"
+		SECONDARY_LIB_DIR="%PREFIX%/lib"
 		;;
 	* )
-		MOZ_LIB_DIR="/usr/lib"
-		SECONDARY_LIB_DIR="/usr/lib64"
+		MOZ_LIB_DIR="%PREFIX%/lib"
+		SECONDARY_LIB_DIR="%PREFIX%/lib64"
 		;;
 esac
 
@@ -98,7 +98,7 @@ export MOZ_PLUGIN_PATH
 ##
 ## Set MOZ_APP_LAUNCHER for gnome-session
 ##
-export MOZ_APP_LAUNCHER="/usr/bin/firefox"
+export MOZ_APP_LAUNCHER="%PREFIX%/bin/firefox"
 
 ##
 ## Set FONTCONFIG_PATH for Xft/fontconfig
@@ -153,20 +153,11 @@ export MOZ_USE_XINPUT2=1
 ##
 FEDORA_LANGPACK_CONFIG="$MOZ_EXTENSIONS_PROFILE_DIR/.fedora-langpack-install"
 
-# Since Firefox 60 the installation of individual langpack cannot be done by
-# copying xpi file to the home directory, because the langpack is loaded
-# as to the available languages after the language has been decided and
-# for the first run it won't be in language according to the locale.
-#
-# The current workaround is to put all langpacks to the location
-# for system wide extensions. So we set MOZ_DISABLE_LANGPACKS=1 for this moment
-export MOZ_DISABLE_LANGPACKS=1
-# MOZ_DISABLE_LANGPACKS disables language packs completely
 MOZILLA_DOWN=0
 if ! [ $MOZ_DISABLE_LANGPACKS ] || [ $MOZ_DISABLE_LANGPACKS -eq 0 ]; then
     if [ -x $MOZ_DIST_BIN/$MOZ_FIREFOX_FILE ]; then
         # Is firefox running?
-        /usr/bin/pidof firefox > /dev/null 2>&1
+        pidof firefox > /dev/null 2>&1
         MOZILLA_DOWN=$?
     fi
 fi
