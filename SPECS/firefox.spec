@@ -11,6 +11,9 @@
 %global rhel_minor_version 4
 %endif
 %if "%{?dist}" == ".el8"
+%global rhel_minor_version 5
+%endif
+%if "%{?dist}" == ".el8_4"
 %global rhel_minor_version 4
 %endif
 %if "%{?dist}" == ".el8_3"
@@ -215,8 +218,8 @@
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.8.0
-Release:        1%{?dist}
+Version:        78.11.0
+Release:        3%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -228,7 +231,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20210217.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20210531.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -307,6 +310,8 @@ Patch513:        mozilla-bmo998749.patch
 Patch514:        mozilla-s390x-skia-gradient.patch
 Patch515:        mozilla-bmo1626236.patch
 Patch516:        D87019-thin-vec-big-endian.diff
+Patch517:        mozilla-1703636-slot-fail-workaround.patch
+Patch518:        D110204-fscreen.diff
 
 
 # CentOS patches
@@ -681,6 +686,8 @@ sed -ie 's|/usr/include|/app/include|' %_sourcedir/firefox-pipewire-0-3.patch
 %patch514 -p1 -b .mozilla-s390x-skia-gradient
 %patch515 -p1 -b .mozilla-bmo1626236
 %patch516 -p1 -b .D87019-thin-vec-big-endian.diff
+%patch517 -p1 -b .mozilla-1703636-slot-fail-workaround
+%patch518 -p1 -b .D110204-fscreen.diff
 
 
 %patch1001 -p1 -b .ppc64le-inline
@@ -1428,6 +1435,7 @@ SentUpstream: 2014-09-22
 <application>
   <id type="desktop">firefox.desktop</id>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPLv1.1 or GPLv2+ or LGPLv2+</project_license>
   <description>
     <p>
       Bringing together all kinds of awesomeness to make browsing better for you.
@@ -1685,8 +1693,20 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue Apr 06 2021 CentOS Sources <bugs@centos.org> - 78.8.0-1.el8.centos
-- Apply debranding changes
+* Mon May 31 2021 Eike Rathke <erack@redhat.com> - 78.11.0-3
+- Update to 78.11.0 build2 (release)
+
+* Thu May 27 2021 Eike Rathke <erack@redhat.com> - 78.11.0-2
+- Fix rhel_minor_version for dist .el8_4 and .el8
+
+* Tue May 25 2021 Eike Rathke <erack@redhat.com> - 78.11.0-1
+- Update to 78.11.0 build1
+
+* Tue Apr 20 2021 Eike Rathke <erack@redhat.com> - 78.10.0-1
+- Update to 78.10.0
+
+* Wed Mar 17 2021 Eike Rathke <erack@redhat.com> - 78.9.0-1
+- Update to 78.9.0 build1
 
 * Wed Feb 17 2021 Eike Rathke <erack@redhat.com> - 78.8.0-1
 - Update to 78.8.0 build2
