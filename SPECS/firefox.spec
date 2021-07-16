@@ -1689,6 +1689,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri Jul 16 2021 CentOS Sources <bugs@centos.org> - 78.12.0-2.el8.centos
+- Apply debranding changes
+
 * Fri Jul 16 2021 Jan Horak <jhorak@redhat.com> - 78.12.0-2
 - Rebuild to pickup older nss
 
