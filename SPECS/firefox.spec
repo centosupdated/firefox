@@ -215,7 +215,7 @@ end}
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
 Version:        78.12.0
-Release:        2%{?dist}
+Release:        2%{?dist}.0.1
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -1689,9 +1689,6 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Fri Jul 16 2021 CentOS Sources <bugs@centos.org> - 78.12.0-2.el8.centos
-- Apply debranding changes
-
 * Fri Jul 16 2021 Jan Horak <jhorak@redhat.com> - 78.12.0-2
 - Rebuild to pickup older nss
 
