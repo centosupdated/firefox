@@ -214,8 +214,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.13.0
-Release:        2%{?dist}
+Version:        78.14.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -227,7 +227,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20210805.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20210902.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -1689,6 +1689,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Thu Sep 02 2021 Eike Rathke <erack@redhat.com> - 78.14.0-1
+- Update to 78.14.0 build1
+
 * Thu Aug 05 2021 Eike Rathke <erack@redhat.com> - 78.13.0-2
 - Update to 78.13.0 build2
 
