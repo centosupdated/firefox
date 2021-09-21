@@ -128,7 +128,7 @@ end}
 # Build as a debug package?
 %global debug_build       0
 
-#%global default_bookmarks_file  %{_datadir}/bookmarks/default-bookmarks.html
+#%%global default_bookmarks_file  %%{_datadir}/bookmarks/default-bookmarks.html
 # need to use full path because of flatpak where datadir is /app/share
 %global default_bookmarks_file  /usr/share/bookmarks/default-bookmarks.html
 %global firefox_app_id  \{ec8030f7-c20a-464f-9b0e-13a3a9e97384\}
@@ -143,10 +143,10 @@ end}
 %global nspr_version 4.25
 # NSS/NSPR quite often ends in build override, so as requirement the version
 # we're building against could bring us some broken dependencies from time to time.
-#%global nspr_build_version %(pkg-config --silence-errors --modversion nspr 2>/dev/null || echo 65536)
+#%%global nspr_build_version %%(pkg-config --silence-errors --modversion nspr 2>/dev/null || echo 65536)
 %global nspr_build_version %{nspr_version}
 %global nss_version 3.53.1
-#%global nss_build_version %(pkg-config --silence-errors --modversion nss 2>/dev/null || echo 65536)
+#%%global nss_build_version %%(pkg-config --silence-errors --modversion nss 2>/dev/null || echo 65536)
 %global nss_build_version %{nss_version}
 %endif
 
@@ -214,8 +214,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        78.12.0
-Release:        2%{?dist}
+Version:        78.14.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 7
@@ -227,7 +227,7 @@ ExclusiveArch:  i686 x86_64 ppc64 s390x
 
 Source0:        https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20210707.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20210902.tar.xz
 %endif
 Source2:        cbindgen-vendor-0.14.3.tar.xz
 Source10:       firefox-mozconfig
@@ -1689,8 +1689,14 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue Aug 10 2021 CentOS Sources <bugs@centos.org> - 78.12.0-2.el8.centos
-- Apply debranding changes
+* Thu Sep 02 2021 Eike Rathke <erack@redhat.com> - 78.14.0-1
+- Update to 78.14.0 build1
+
+* Thu Aug 05 2021 Eike Rathke <erack@redhat.com> - 78.13.0-2
+- Update to 78.13.0 build2
+
+* Tue Aug 03 2021 Eike Rathke <erack@redhat.com> - 78.13.0-1
+- Update to 78.13.0 build1
 
 * Fri Jul 16 2021 Jan Horak <jhorak@redhat.com> - 78.12.0-2
 - Rebuild to pickup older nss
