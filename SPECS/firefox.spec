@@ -1247,6 +1247,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Oct 11 2021 CentOS Sources <bugs@centos.org> - 91.2.0-4.el8.centos
+- Apply debranding changes
+
 * Mon Oct 04 2021 Jan Horak <jhorak@redhat.com> - 91.2.0-4
 - Disable webrender on the s390x due to wrong colors: rhbz#2009503
 
