@@ -1250,6 +1250,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Oct 25 2021 CentOS Sources <bugs@centos.org> - 91.2.0-5.el8.centos
+- Apply debranding changes
+
 * Thu Oct 21 2021 Jan Horak <jhorak@redhat.com> - 91.2.0-5
 - Fixed crashes when FIPS is enabled.
 
