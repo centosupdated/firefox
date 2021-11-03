@@ -1655,6 +1655,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Nov 03 2021 CentOS Sources <bugs@centos.org> - 78.13.0-3.el9.centos
+- Apply debranding changes
+
 * Wed Aug 18 2021 DJ Delorie <dj@redhat.com> - 78.13.0-3
 - Rebuilt for libffi 3.4.2 SONAME transition.
   Related: rhbz#1891914
