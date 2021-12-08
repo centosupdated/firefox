@@ -128,7 +128,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.3.0
+Version:        91.4.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -149,7 +149,7 @@ ExcludeArch:    s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20211101.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20211201.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -168,7 +168,7 @@ Source26:       distribution.ini
 Source27:       google-api-key
 Source28:       node-stdout-nonblocking-wrapper
 
-Source403:      nss-3.67.0-6.el8_1.src.rpm
+Source403:      nss-3.67.0-7.el8_1.src.rpm
 Source401:      nss-setup-flags-env.inc
 Source402:      nspr-4.32.0-1.el8_1.src.rpm
 
@@ -1105,7 +1105,7 @@ sed -i -e 's|%PREFIX%|%{_prefix}|' %{buildroot}%{mozappdir}/defaults/preferences
   echo 'pref("security.pki.use_modern_crypto_with_pkcs12", true);' >> %{buildroot}%{mozappdir}/defaults/preferences/all-redhat.js
 %endif
 
-%ifarch s390x
+%ifarch s390x ppc64
   echo 'pref("gfx.webrender.force-disabled", true);' >> %{buildroot}%{mozappdir}/defaults/preferences/all-redhat.js
 %endif
 
@@ -1247,8 +1247,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Wed Nov 03 2021 CentOS Sources <bugs@centos.org> - 91.3.0-1.el8.centos
-- Apply debranding changes
+* Wed Dec 01 2021 Eike Rathke <erack@redhat.com> - 91.4.0-1
+- Update to 91.4.0 build1
 
 * Mon Nov 01 2021 Eike Rathke <erack@redhat.com> - 91.3.0-1
 - Update to 91.3.0 build1
