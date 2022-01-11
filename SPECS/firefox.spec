@@ -1249,6 +1249,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Tue Jan 11 2022 CentOS Sources <bugs@centos.org> - 91.4.0-3.el9.centos
+- Apply debranding changes
+
 * Wed Dec 22 2021 Jan Horak <jhorak@redhat.com> - 91.4.0-3
 - Enable optimalization on s390x
 
