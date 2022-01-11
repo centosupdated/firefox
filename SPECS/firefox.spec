@@ -128,8 +128,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.3.0
-Release:        1%{?dist}
+Version:        91.4.0
+Release:        3%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 9
@@ -149,7 +149,7 @@ ExcludeArch:    s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20211101.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20211201.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -168,7 +168,7 @@ Source26:       distribution.ini
 Source27:       google-api-key
 Source28:       node-stdout-nonblocking-wrapper
 
-Source403:      nss-3.67.0-6.el8_1.src.rpm
+Source403:      nss-3.67.0-7.el8_1.src.rpm
 Source401:      nss-setup-flags-env.inc
 Source402:      nspr-4.32.0-1.el8_1.src.rpm
 
@@ -184,6 +184,7 @@ Patch6:         build-nss-version.patch
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
+Patch225:        firefox-nss-addon-hack.patch
 
 # Upstream patches
 
@@ -424,6 +425,7 @@ echo "use_rustts            %{?use_rustts}"
 %patch215 -p1 -b .addons
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
+%patch225 -p1 -b .firefox-nss-addon-hack
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
@@ -480,7 +482,7 @@ echo "ac_add_options --disable-optimize" >> .mozconfig
 %else
 %global optimize_flags "-g -O2"
 %ifarch s390x
-%global optimize_flags "-g -O1"
+%global optimize_flags "-g -O2"
 %endif
 %ifarch ppc64le aarch64
 %global optimize_flags "-g -O2"
@@ -1247,8 +1249,14 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue Dec 07 2021 CentOS Sources <bugs@centos.org> - 91.3.0-1.el9.centos
-- Apply debranding changes
+* Wed Dec 22 2021 Jan Horak <jhorak@redhat.com> - 91.4.0-3
+- Enable optimalization on s390x
+
+* Mon Dec 13 2021 Jan Horak <jhorak@redhat.com> - 91.4.0-2
+- Added fix for failing addons signatures.
+
+* Wed Dec 01 2021 Eike Rathke <erack@redhat.com> - 91.4.0-1
+- Update to 91.4.0 build1
 
 * Mon Nov 01 2021 Eike Rathke <erack@redhat.com> - 91.3.0-1
 - Update to 91.3.0 build1
