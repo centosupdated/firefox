@@ -208,7 +208,7 @@ Patch518:        D110204-fscreen.diff
 
 # Flatpak patches
 
-+# CentOS patches
+# CentOS patches
 %if 0%{?centos}
 Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
 Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
