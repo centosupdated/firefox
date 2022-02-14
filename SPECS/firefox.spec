@@ -128,7 +128,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.5.0
+Version:        91.6.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -153,7 +153,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220106.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220202.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -188,6 +188,7 @@ Patch6:         build-nss-version.patch
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
+Patch225:        firefox-nss-addon-hack.patch
 
 # Upstream patches
 
@@ -206,12 +207,6 @@ Patch515:        mozilla-bmo1626236.patch
 Patch518:        D110204-fscreen.diff
 
 # Flatpak patches
-	
-# CentOS patches
-%if 0%{?centos}
-Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
-%endif
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -435,6 +430,11 @@ echo "use_rustts            %{?use_rustts}"
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
 
+# the nss changed in 8.6 and later, so addons are working in older releases
+%if 0%{?rhel_minor_version} >= 6
+%patch225 -p1 -b .firefox-nss-addon-hack
+%endif
+
 # Patch for big endian platforms only
 %if 0%{?big_endian}
 %endif
@@ -462,13 +462,6 @@ echo "use_rustts            %{?use_rustts}"
 # -F dwarf not available in RHEL7's nasm
 %patch1008 -p1 -b .build-rhel7-nasm-dwarf
   %endif
-%endif
-
-%if 0%{?centos}
-%ifarch %{arm}
-%patch 10000 -p1 -b .centos.armhfp
-%patch 10001 -p1 -b .centos.armhfp2
-%endif
 %endif
 
 %{__rm} -f .mozconfig
@@ -1264,8 +1257,18 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Feb 02 2022 Eike Rathke <erack@redhat.com> - 91.6.0-1
+- Update to 91.6.0 build1
+
+* Wed Feb 02 2022 Jan Horak <jhorak@redhat.com> - 91.5.0-2
+- Use default update channel to fix non working enterprise policies:
+  rhbz#2044667
+
 * Thu Jan 06 2022 Eike Rathke <erack@redhat.com> - 91.5.0-1
 - Update to 91.5.0 build1
+
+* Mon Dec 13 2021 Jan Horak <jhorak@redhat.com> - 91.4.0-2
+- Added fix for failing addons signatures.
 
 * Wed Dec 01 2021 Eike Rathke <erack@redhat.com> - 91.4.0-1
 - Update to 91.4.0 build1
