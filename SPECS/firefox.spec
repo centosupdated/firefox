@@ -207,6 +207,12 @@ Patch515:        mozilla-bmo1626236.patch
 Patch518:        D110204-fscreen.diff
 
 # Flatpak patches
+	
+# CentOS patches
+%if 0%{?centos}
+Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
+Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
+%endif
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -462,6 +468,13 @@ echo "use_rustts            %{?use_rustts}"
 # -F dwarf not available in RHEL7's nasm
 %patch1008 -p1 -b .build-rhel7-nasm-dwarf
   %endif
+%endif
+
+%if 0%{?centos}
+%ifarch %{arm}
+%patch 10000 -p1 -b .centos.armhfp
+%patch 10001 -p1 -b .centos.armhfp2
+%endif
 %endif
 
 %{__rm} -f .mozconfig
