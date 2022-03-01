@@ -1261,6 +1261,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Tue Mar 01 2022 CentOS Sources <bugs@centos.org> - 91.6.0-2.el9.centos
+- Apply debranding changes
+
 * Wed Feb 09 2022 Jan Horak <jhorak@redhat.com> - 91.6.0-2
 - Enable addon installation on rhel9
 
