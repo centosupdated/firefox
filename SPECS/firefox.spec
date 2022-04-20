@@ -128,8 +128,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.7.0
-Release:        3%{?dist}
+Version:        91.8.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 9
@@ -153,7 +153,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220307.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220405.tar.xz
 
 %endif
 Source2:        cbindgen-vendor.tar.xz
@@ -1264,8 +1264,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue Mar 15 2022 CentOS Sources <bugs@centos.org> - 91.7.0-3.el8.centos
-- Apply debranding changes
+* Tue Apr 05 2022 Eike Rathke <erack@redhat.com> - 91.8.0-1
+- Update to 91.8.0
 
 * Mon Mar 07 2022 Eike Rathke <erack@redhat.com> - 91.7.0-3
 - Update to 91.7.0 build3
