@@ -18,7 +18,7 @@ function dist_to_rhel_minor(str, start)
   end
   match = string.match(str, ".el8")
   if match then
-     return 6
+     return 7
   end
   return -1
 end}
@@ -128,7 +128,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.8.0
+Version:        91.9.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -153,7 +153,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220405.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220426.tar.xz
 
 %endif
 Source2:        cbindgen-vendor.tar.xz
@@ -435,11 +435,7 @@ echo "use_rustts            %{?use_rustts}"
 %patch224 -p1 -b .1170092
 
 # the nss changed in 8.6 and later, so addons are working in older releases
-%if 0%{?rhel_minor_version} >= 6
-%patch225 -p1 -b .firefox-nss-addon-hack
-%endif
-
-%if 0%{?rhel} >= 9
+%if (0%{?rhel} == 8 && %{rhel_minor_version} >= 6) || 0%{?rhel} >= 9
 %patch225 -p1 -b .firefox-nss-addon-hack
 %endif
 
@@ -1268,8 +1264,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue May 17 2022 CentOS Sources <bugs@centos.org> - 91.8.0-1.el9.centos
-- Apply debranding changes
+* Tue Apr 26 2022 Eike Rathke <erack@redhat.com> - 91.9.0-1
+- Update to 91.9.0
 
 * Tue Apr 05 2022 Eike Rathke <erack@redhat.com> - 91.8.0-1
 - Update to 91.8.0
