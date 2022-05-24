@@ -126,9 +126,16 @@ end}
 %global official_branding       1
 %global build_langpacks         1
 
+# Workaround the dreaded "upstream source file changed content" rpmdiff failure that only secalert can waive.
+# If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
+# firefox-91.9.0esr.b2.processed-source.tar.xz
+# With does_not_exist it's empty and source file name as is.
+#global buildnum %{?does_not_exist}
+%global buildnum %{?does_not_exist}
+
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.9.0
+Version:        91.9.1
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -151,9 +158,9 @@ ExcludeArch:    aarch64 s390 ppc
 # The official tarball has to be always processed by the process-official-tarball
 # script.
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
-Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
+Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220426.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220520.tar.xz
 
 %endif
 Source2:        cbindgen-vendor.tar.xz
@@ -434,8 +441,8 @@ echo "use_rustts            %{?use_rustts}"
 %patch219 -p1 -b .rhbz-1173156
 %patch224 -p1 -b .1170092
 
-# the nss changed in 8.6 and later, so addons are working in older releases
-%if (0%{?rhel} == 8 && %{rhel_minor_version} >= 6) || 0%{?rhel} >= 9
+# Enable workaround for RHEL >= 8: rhbz#2043303
+%if 0%{?rhel} == 8 || 0%{?rhel} >= 9
 %patch225 -p1 -b .firefox-nss-addon-hack
 %endif
 
@@ -1264,6 +1271,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri May 20 2022 Jan Horak <jhorak@redhat.com> - 91.9.1-1
+- Update to 91.9.1 build1
+
 * Tue Apr 26 2022 Eike Rathke <erack@redhat.com> - 91.9.0-1
 - Update to 91.9.0
 
