@@ -135,7 +135,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.9.1
+Version:        91.10.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -160,7 +160,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220520.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220524.tar.xz
 
 %endif
 Source2:        cbindgen-vendor.tar.xz
@@ -210,7 +210,7 @@ Patch510:        mozilla-bmo1554971.patch
 Patch511:        mozilla-bmo1602730.patch
 Patch512:        mozilla-bmo849632.patch
 Patch513:        mozilla-bmo998749.patch
-Patch514:        mozilla-s390x-skia-gradient.patch
+#Patch514:        mozilla-s390x-skia-gradient.patch
 Patch515:        mozilla-bmo1626236.patch
 Patch518:        D110204-fscreen.diff
 Patch519:        expat-CVE-2022-25235.patch
@@ -1271,8 +1271,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu May 26 2022 CentOS Sources <bugs@centos.org> - 91.9.1-1.el9.centos
-- Apply debranding changes
+* Tue May 24 2022 Eike Rathke <erack@redhat.com> - 91.10.0-1
+- Update to 91.10.0 build1
 
 * Fri May 20 2022 Jan Horak <jhorak@redhat.com> - 91.9.1-1
 - Update to 91.9.1 build1
