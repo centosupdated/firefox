@@ -135,8 +135,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        91.12.0
-Release:        2%{?dist}
+Version:        91.13.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 %if 0%{?rhel} == 9
@@ -150,7 +150,7 @@ ExcludeArch:    %{ix86}
   %endif
 %endif
 %if 0%{?rhel} == 7
-ExcludeArch:    s390 ppc
+ExcludeArch:    aarch64 s390 ppc
 %endif
 
 # We can't use the official tarball as it contains some test files that use
@@ -160,7 +160,7 @@ ExcludeArch:    s390 ppc
 # Link to official tarball: https://hg.mozilla.org/releases/mozilla-release/archive/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{build_langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20220721.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220817.tar.xz
 
 %endif
 Source2:        cbindgen-vendor.tar.xz
@@ -218,12 +218,6 @@ Patch520:        expat-CVE-2022-25236.patch
 Patch521:        expat-CVE-2022-25315.patch
 
 # Flatpak patches
-
-# CentOS patches
-%if 0%{?centos}
-Patch10000:      Bug-1238661---fix-mozillaSignalTrampoline-to-work-.patch
-Patch10001:      Bug-1526653---fix_user_vfp_armv7.patch
-%endif
 
 %if %{?system_nss}
 %if !0%{?bundle_nss}
@@ -482,13 +476,6 @@ echo "use_rustts            %{?use_rustts}"
 # -F dwarf not available in RHEL7's nasm
 %patch1008 -p1 -b .build-rhel7-nasm-dwarf
   %endif
-%endif
-
-%if 0%{?centos}
-%ifarch %{arm}
-%patch 10000 -p1 -b .centos.armhfp
-%patch 10001 -p1 -b .centos.armhfp2
-%endif
 %endif
 
 %{__rm} -f .mozconfig
@@ -1284,6 +1271,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Aug 17 2022 Eike Rathke <erack@redhat.com> - 91.13.0-1
+- Update to 91.13.0 build1
+
 * Thu Jul 21 2022 Eike Rathke <erack@redhat.com> - 91.12.0-1
 - Update to 91.12.0 build1
 
