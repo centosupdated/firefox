@@ -1421,6 +1421,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Tue Oct 18 2022 CentOS Sources <bugs@centos.org> - 102.3.0-7.el8.centos
+- Apply debranding changes
+
 * Tue Oct 11 2022 Jan Horak <jhorak@redhat.com> - 102.3.0-7
 - Fix for expat CVE-2022-40674 and non functional webrtc
 
