@@ -200,8 +200,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.4.0
-Release:        1%{?dist}
+Version:        102.3.0
+Release:        6%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -225,7 +225,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20221012.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20220913.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -289,7 +289,6 @@ Patch226:        rhbz-1354671.patch
 Patch228:        disable-openh264-download.patch
 Patch229:        firefox-nss-addon-hack.patch
 Patch230:        D110204-fscreen.diff
-Patch231:        webrtc-nss-fix.patch
 
 # Upstream patches
 Patch415:        mozilla-1670333.patch
@@ -301,7 +300,6 @@ Patch420:        mozilla-bmo998749.patch
 Patch421:        mozilla-s390x-skia-gradient.patch
 Patch422:        one_swizzle_to_rule_them_all.patch
 Patch423:        svg-rendering.patch
-Patch424:        D158770.diff
 
 # PGO/LTO patches
 Patch600:        pgo.patch
@@ -515,66 +513,50 @@ BuildRequires: gcc-toolset-12-annobin-plugin-gcc
 
 # Bundled libraries
 Provides: bundled(angle)
-Provides: bundled(audioipc-2)
-Provides: bundled(brotli)
 Provides: bundled(cairo)
-Provides: bundled(cfworker)
-Provides: bundled(d3.js)
-Provides: bundled(double-conversion)
-Provides: bundled(expat)
-Provides: bundled(fdlibm)
-Provides: bundled(ffvpx)
-Provides: bundled(freetype2)
 Provides: bundled(graphite2)
 Provides: bundled(harfbuzz)
-Provides: bundled(highway)
-Provides: bundled(intgemm)
+Provides: bundled(ots)
+Provides: bundled(sfntly)
+Provides: bundled(skia)
+Provides: bundled(thebes)
+Provides: bundled(WebRender)
+Provides: bundled(audioipc-2)
+Provides: bundled(ffvpx)
 Provides: bundled(kissfft)
 Provides: bundled(libaom)
 Provides: bundled(libcubeb)
 Provides: bundled(libdav1d)
 Provides: bundled(libjpeg)
-Provides: bundled(libjxl)
-Provides: bundled(libjxl)
-Provides: bundled(libmar)
 Provides: bundled(libmkv)
 Provides: bundled(libnestegg)
 Provides: bundled(libogg)
 Provides: bundled(libopus)
 Provides: bundled(libpng)
-Provides: bundled(libprio)
 Provides: bundled(libsoundtouch)
 Provides: bundled(libspeex_resampler)
-Provides: bundled(libsrtp)
 Provides: bundled(libtheora)
 Provides: bundled(libtremor)
 Provides: bundled(libvorbis)
 Provides: bundled(libvpx)
 Provides: bundled(libwebp)
-Provides: bundled(libwebrtc)
 Provides: bundled(libyuv)
 Provides: bundled(mp4parse-rust)
-Provides: bundled(mp4parse-rust)
-Provides: bundled(msgpack-c)
-Provides: bundled(msgpack-c)
 Provides: bundled(mtransport)
 Provides: bundled(openmax_dl)
-Provides: bundled(openmax_il)
-Provides: bundled(openmax_il)
-Provides: bundled(ots)
-Provides: bundled(qcms)
-Provides: bundled(rlbox_sandboxing_api)
-Provides: bundled(sfntly)
-Provides: bundled(sipcc)
-Provides: bundled(skia)
-Provides: bundled(sqlite3)
-Provides: bundled(thebes)
-Provides: bundled(wasm2c)
-Provides: bundled(WebRender)
+Provides: bundled(double-conversion)
+Provides: bundled(brotli)
+Provides: bundled(fdlibm)
+Provides: bundled(freetype2)
+Provides: bundled(libmar)
 Provides: bundled(woff2)
 Provides: bundled(xz-embedded)
-Provides: bundled(ycbcr)
 Provides: bundled(zlib)
+Provides: bundled(expat)
+Provides: bundled(msgpack-c)
+Provides: bundled(libprio)
+Provides: bundled(rlbox_sandboxing_api)
+Provides: bundled(sqlite3)
 
 %if 0%{?bundle_nss}
 Provides: bundled(nss) = 3.79.0
@@ -651,7 +633,6 @@ echo "use_rustts            %{?use_rustts}"
 %patch228 -p1 -b .disable-openh264-download
 %patch229 -p1 -b .firefox-nss-addon-hack
 %patch230 -p1 -b .D110204-fscreen.diff
-%patch231 -p1 -b .webrtc-nss-fix
 
 %patch415 -p1 -b .1670333
 %patch416 -p1 -b .mozilla-bmo1005535
@@ -662,7 +643,6 @@ echo "use_rustts            %{?use_rustts}"
 %patch421 -p1 -b .mozilla-s390x-skia-gradient
 %patch422 -p1 -b .one_swizzle_to_rule_them_all
 %patch423 -p1 -b .svg-rendering
-%patch424 -p1 -b .D158770.diff
 
 # PGO patches
 %if %{build_with_pgo}
@@ -1421,15 +1401,6 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu Oct 20 2022 CentOS Sources <bugs@centos.org> - 102.4.0-1.el9.centos
-- Apply debranding changes
-
-* Wed Oct 12 2022 Eike Rathke <erack@redhat.com> - 102.4.0-1
-- Update to 102.4.0 build1
-
-* Tue Oct 11 2022 Jan Horak <jhorak@redhat.com> - 102.3.0-7
-- Fix for expat CVE-2022-40674 and non functional webrtc
-
 * Tue Sep 13 2022 Jan Horak <jhorak@redhat.com> - 102.3.0-6
 - Update to 102.3.0 build1
 
