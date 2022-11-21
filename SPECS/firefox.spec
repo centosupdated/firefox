@@ -200,7 +200,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.4.0
+Version:        102.5.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -225,7 +225,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20221012.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20221109.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -272,6 +272,7 @@ Patch73:        build-ascii-decode-fail-rhel7.patch
 Patch75:        build-big-endian-errors.patch
 Patch76:        firefox-nss-version.patch
 Patch77:        mozilla-1775202.patch
+Patch78:        build-rhel7-lower-node-min-version.patch
 
 
 # Test patches
@@ -636,6 +637,9 @@ echo "use_rustts            %{?use_rustts}"
 %patch77 -p1 -b .mozilla-1775202
 
 %patch73 -p1 -b .build-ascii-decode-fail-rhel7
+%if 0%{?rhel} == 7
+%patch78 -p1 -b .build-rhel7-lower-node-min-version
+%endif
 
 # Test patches
 %patch102 -p1 -b .firefox-tests-xpcshell-freeze
@@ -1421,8 +1425,8 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu Oct 20 2022 CentOS Sources <bugs@centos.org> - 102.4.0-1.el8.centos
-- Apply debranding changes
+* Wed Nov 09 2022 Eike Rathke <erack@redhat.com> - 102.5.0-1
+- Update to 102.5.0 build1
 
 * Wed Oct 12 2022 Eike Rathke <erack@redhat.com> - 102.4.0-1
 - Update to 102.4.0 build1
