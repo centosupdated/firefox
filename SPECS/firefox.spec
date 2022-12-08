@@ -1425,6 +1425,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Thu Dec 08 2022 CentOS Sources <bugs@centos.org> - 102.5.0-1.el9.centos
+- Apply debranding changes
+
 * Wed Nov 09 2022 Eike Rathke <erack@redhat.com> - 102.5.0-1
 - Update to 102.5.0 build1
 
