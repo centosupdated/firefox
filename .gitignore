@@ -1,6 +1,6 @@
 SOURCES/cbindgen-vendor.tar.xz
-SOURCES/firefox-102.5.0esr.processed-source.tar.xz
-SOURCES/firefox-langpacks-102.5.0esr-20221109.tar.xz
+SOURCES/firefox-102.6.0esr.processed-source.tar.xz
+SOURCES/firefox-langpacks-102.6.0esr-20221206.tar.xz
 SOURCES/mochitest-python.tar.gz
 SOURCES/nspr-4.34.0-3.el8_1.src.rpm
 SOURCES/nss-3.79.0-6.el8_1.src.rpm
