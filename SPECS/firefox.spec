@@ -200,7 +200,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.6.0
+Version:        102.7.0
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -225,7 +225,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20221206.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230110.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -238,6 +238,8 @@ Source24:       mozilla-api-key
 Source25:       firefox-symbolic.svg
 Source26:       distribution.ini
 Source27:       google-api-key
+Source30:       firefox-x11.sh.in
+Source31:       firefox-x11.desktop
 Source32:       node-stdout-nonblocking-wrapper
 Source33:       firefox.appdata.xml.in
 Source34:       firefox-search-provider.ini
@@ -597,6 +599,18 @@ This package contains results of tests executed during build.
 /%{version}-%{release}/test_results
 /%{version}-%{release}/test_summary.txt
 /%{version}-%{release}/failures-*
+%endif
+
+%if 0%{?rhel} >= 9
+%package x11
+Summary: Firefox X11 launcher.
+Requires: %{name}
+%description x11
+The firefox-x11 package contains launcher and desktop file
+to run Firefox explicitly on X11.
+%files x11
+%{_bindir}/firefox-x11
+%{_datadir}/applications/firefox-x11.desktop
 %endif
 
 #---------------------------------------------------------------------
@@ -1146,6 +1160,9 @@ DESTDIR=%{buildroot} make -C objdir install
 %{__mkdir_p} %{buildroot}{%{_libdir},%{_bindir},%{_datadir}/applications}
 
 desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE20}
+%if 0%{?rhel} >= 9
+desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE31}
+%endif
 
 # set up the firefox start script
 %{__rm} -rf %{buildroot}%{_bindir}/firefox
@@ -1163,6 +1180,9 @@ sed -i -e 's|%FLATPAK_ENV_VARS%||' %{buildroot}%{_bindir}/firefox
 sed -i -e 's|%DISABLE_WAYLAND_PLACEHOLDER%|export MOZ_DISABLE_WAYLAND=1|' %{buildroot}%{_bindir}/firefox
 %else
 sed -i -e 's|%DISABLE_WAYLAND_PLACEHOLDER%||' %{buildroot}%{_bindir}/firefox
+# firefox-x11 launch script for RHEL9 only
+%{__sed} -e 's,/__PREFIX__,%{_prefix},g' %{SOURCE30} > %{buildroot}%{_bindir}/firefox-x11
+%{__chmod} 755 %{buildroot}%{_bindir}/firefox-x11
 %endif
 
 %{__install} -p -D -m 644 %{SOURCE23} %{buildroot}%{_mandir}/man1/firefox.1
@@ -1427,8 +1447,11 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Thu Dec 15 2022 CentOS Sources <bugs@centos.org> - 102.6.0-1.el9.centos
-- Apply debranding changes
+* Tue Jan 10 2023 Eike Rathke <erack@redhat.com> - 102.7.0-1
+- Update to 102.7.0 build1
+
+* Mon Jan 02 2023 Jan Horak <jhorak@redhat.com> - 102.6.0-2
+- Add firefox-x11 subpackage to allow explicit run of firefox under x11 on RHEL9
 
 * Tue Dec 06 2022 Eike Rathke <erack@redhat.com> - 102.6.0-1
 - Update to 102.6.0 build1
