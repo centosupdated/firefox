@@ -200,8 +200,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.8.0
-Release:        2%{?dist}
+Version:        102.9.0
+Release:        3%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -222,7 +222,7 @@ ExcludeArch:    %{ix86}
   %endif
 %endif
 %if 0%{?rhel} == 7
-ExcludeArch:    s390 ppc
+ExcludeArch:    aarch64 s390 ppc
 %endif
 # We can't use the official tarball as it contains some test files that use
 # licenses that are rejected by Red Hat Legal.
@@ -231,7 +231,7 @@ ExcludeArch:    s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230214.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230310.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -295,7 +295,6 @@ Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
 #ARM run-time patch
 Patch226:        rhbz-1354671.patch
-Patch228:        disable-openh264-download.patch
 Patch229:        firefox-nss-addon-hack.patch
 Patch230:        D110204-fscreen.diff
 Patch231:        webrtc-nss-fix.patch
@@ -673,7 +672,6 @@ echo "use_rustts            %{?use_rustts}"
 %ifarch aarch64
 %patch226 -p1 -b .1354671
 %endif
-%patch228 -p1 -b .disable-openh264-download
 %patch229 -p1 -b .firefox-nss-addon-hack
 %patch230 -p1 -b .D110204-fscreen.diff
 %patch231 -p1 -b .webrtc-nss-fix
@@ -1453,6 +1451,15 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri Mar 10 2023 Eike Rathke <erack@redhat.com> - 102.9.0-3
+- Update to 102.9.0 build2
+
+* Thu Mar 09 2023 Jan Horak <jhorak@redhat.com> - 102.9.0-2
+- removed disable-openh264-download
+
+* Tue Mar 07 2023 Eike Rathke <erack@redhat.com> - 102.9.0-1
+- Update to 102.9.0 build1
+
 * Tue Feb 14 2023 Eike Rathke <erack@redhat.com> - 102.8.0-2
 - Update to 102.8.0 build2
 
