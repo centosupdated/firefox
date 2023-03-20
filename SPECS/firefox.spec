@@ -1451,6 +1451,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Mar 20 2023 CentOS Sources <bugs@centos.org> - 102.9.0-3.el8.centos
+- Apply debranding changes
+
 * Fri Mar 10 2023 Eike Rathke <erack@redhat.com> - 102.9.0-3
 - Update to 102.9.0 build2
 
