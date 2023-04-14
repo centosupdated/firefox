@@ -26,7 +26,7 @@ function dist_to_rhel_minor(str, start)
   end
   match = string.match(str, ".el8")
   if match then
-     return 7
+     return 9
   end
   return -1
 end}
@@ -200,8 +200,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.9.0
-Release:        3%{?dist}
+Version:        102.10.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -209,7 +209,7 @@ License:        MPLv1.1 or GPLv2+ or LGPLv2+
 # If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
 # firefox-102.8.0esr.b2.processed-source.tar.xz
 # When unset use processed source file name as is.
-%global buildnum .b2
+#%%global buildnum .b2
 
 %if 0%{?rhel} == 9
 ExcludeArch:    %{ix86}
@@ -231,7 +231,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230310.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230404.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -259,7 +259,7 @@ Source42:       psummary
 Source43:       print_failures
 Source44:       print-error-reftest
 Source45:       run-wayland-compositor
-Source403:      nss-3.79.0-6.el8_1.src.rpm
+Source403:      nss-3.79.0-11.el8_1.src.rpm
 Source401:      nss-setup-flags-env.inc
 Source402:      nspr-4.34.0-3.el8_1.src.rpm
 
@@ -609,7 +609,7 @@ This package contains results of tests executed during build.
 %if 0%{?rhel} >= 9
 %package x11
 Summary: Firefox X11 launcher.
-Requires: %{name}
+Requires: %{name} = %{version}-%{release}
 %description x11
 The firefox-x11 package contains launcher and desktop file
 to run Firefox explicitly on X11.
@@ -1451,10 +1451,10 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Mon Mar 20 2023 CentOS Sources <bugs@centos.org> - 102.9.0-3.el9.centos
-- Apply debranding changes
+* Tue Apr 04 2023 Eike Rathke <erack@redhat.com> - 102.10.0-1
+- Update to 102.10.0 build1
 
-* Fri Mar 10 2023 Eike Rathke <erack@redhat.com> - 102.9.0-3
+* Fri Mar 10 2023 Eike Rathke <erack@redhat.com> - 102.9.0-4
 - Update to 102.9.0 build2
 
 * Thu Mar 09 2023 Jan Horak <jhorak@redhat.com> - 102.9.0-2
