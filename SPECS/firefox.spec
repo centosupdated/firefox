@@ -26,7 +26,7 @@ function dist_to_rhel_minor(str, start)
   end
   match = string.match(str, ".el8")
   if match then
-     return 7
+     return 9
   end
   return -1
 end}
@@ -200,7 +200,7 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.8.0
+Version:        102.11.0
 Release:        2%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
@@ -231,7 +231,7 @@ ExcludeArch:    aarch64 s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230214.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230504.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -259,7 +259,7 @@ Source42:       psummary
 Source43:       print_failures
 Source44:       print-error-reftest
 Source45:       run-wayland-compositor
-Source403:      nss-3.79.0-6.el8_1.src.rpm
+Source403:      nss-3.79.0-11.el8_1.src.rpm
 Source401:      nss-setup-flags-env.inc
 Source402:      nspr-4.34.0-3.el8_1.src.rpm
 
@@ -295,7 +295,6 @@ Patch219:        rhbz-1173156.patch
 Patch224:        mozilla-1170092.patch
 #ARM run-time patch
 Patch226:        rhbz-1354671.patch
-Patch228:        disable-openh264-download.patch
 Patch229:        firefox-nss-addon-hack.patch
 Patch230:        D110204-fscreen.diff
 Patch231:        webrtc-nss-fix.patch
@@ -610,7 +609,7 @@ This package contains results of tests executed during build.
 %if 0%{?rhel} >= 9
 %package x11
 Summary: Firefox X11 launcher.
-Requires: %{name}
+Requires: %{name} = %{version}-%{release}
 %description x11
 The firefox-x11 package contains launcher and desktop file
 to run Firefox explicitly on X11.
@@ -673,7 +672,6 @@ echo "use_rustts            %{?use_rustts}"
 %ifarch aarch64
 %patch226 -p1 -b .1354671
 %endif
-%patch228 -p1 -b .disable-openh264-download
 %patch229 -p1 -b .firefox-nss-addon-hack
 %patch230 -p1 -b .D110204-fscreen.diff
 %patch231 -p1 -b .webrtc-nss-fix
@@ -1453,8 +1451,23 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Tue May 09 2023 CentOS Sources <bugs@centos.org> - 102.8.0-2.el9.centos
-- Apply debranding changes
+* Thu May 04 2023 Eike Rathke <erack@redhat.com> - 102.11.0-2
+- Update to 102.11.0 build2
+
+* Tue May 02 2023 Eike Rathke <erack@redhat.com> - 102.11.0-1
+- Update to 102.11.0 build1
+
+* Tue Apr 04 2023 Eike Rathke <erack@redhat.com> - 102.10.0-1
+- Update to 102.10.0 build1
+
+* Fri Mar 10 2023 Eike Rathke <erack@redhat.com> - 102.9.0-4
+- Update to 102.9.0 build2
+
+* Thu Mar 09 2023 Jan Horak <jhorak@redhat.com> - 102.9.0-2
+- removed disable-openh264-download
+
+* Tue Mar 07 2023 Eike Rathke <erack@redhat.com> - 102.9.0-1
+- Update to 102.9.0 build1
 
 * Tue Feb 14 2023 Eike Rathke <erack@redhat.com> - 102.8.0-2
 - Update to 102.8.0 build2
