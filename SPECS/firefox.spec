@@ -15,7 +15,7 @@
 %global create_debuginfo  1
 
 %{lua:
-function dist_to_rhel_minor(str, start)
+function dist_to_rhel8_minor(str, start)
   match = string.match(str, ".module%+el8.%d+")
   if match then
      return string.sub(match, 13)
@@ -31,7 +31,25 @@ function dist_to_rhel_minor(str, start)
   return -1
 end}
 
-%global rhel_minor_version %{lua:print(dist_to_rhel_minor(rpm.expand("%dist")))}
+%{lua:
+function dist_to_rhel9_minor(str, start)
+  match = string.match(str, ".module%+el9.%d+")
+  if match then
+     return string.sub(match, 13)
+  end
+  match = string.match(str, ".el9_%d+")
+  if match then
+     return string.sub(match, 6)
+  end
+  match = string.match(str, ".el9")
+  if match then
+     return 3
+  end
+  return -1
+end}
+
+%global rhel8_minor_version %{lua:print(dist_to_rhel8_minor(rpm.expand("%dist")))}
+%global rhel9_minor_version %{lua:print(dist_to_rhel9_minor(rpm.expand("%dist")))}
 
 # Produce debug (non-optimized) package build. Suitable for debugging only
 # as the build is *very* slow.
@@ -41,7 +59,7 @@ end}
 %global bundle_nss        0
 
 %if 0%{?rhel} == 8
-  %if %{rhel_minor_version} <= 4
+  %if %{rhel8_minor_version} <= 4
     %global bundle_nss        1
     %global system_nss        1
   %endif
@@ -200,8 +218,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.12.0
-Release:        1%{?dist}
+Version:        102.13.0
+Release:        2%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -209,20 +227,20 @@ License:        MPLv1.1 or GPLv2+ or LGPLv2+
 # If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
 # firefox-102.8.0esr.b2.processed-source.tar.xz
 # When unset use processed source file name as is.
-#%%global buildnum .b2
+%global buildnum .b2
 
 %if 0%{?rhel} == 9
 ExcludeArch:    %{ix86}
 %endif
 %if 0%{?rhel} == 8
-  %if %{rhel_minor_version} == 1
+  %if %{rhel8_minor_version} == 1
 ExcludeArch:    %{ix86} aarch64 s390x
   %else
 ExcludeArch:    %{ix86}
   %endif
 %endif
 %if 0%{?rhel} == 7
-ExcludeArch:    s390 ppc
+ExcludeArch:    aarch64 s390 ppc
 %endif
 # We can't use the official tarball as it contains some test files that use
 # licenses that are rejected by Red Hat Legal.
@@ -231,7 +249,7 @@ ExcludeArch:    s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230531.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230630.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -313,6 +331,15 @@ Patch422:        one_swizzle_to_rule_them_all.patch
 Patch423:        svg-rendering.patch
 Patch424:        D158770.diff
 Patch425:        mozilla-1833330.patch
+
+# With clang LLVM 16 rust-bindgen 0.56.0 is too old, combined
+# https://github.com/rust-lang/rust-bindgen/pull/2319
+# https://github.com/rust-lang/rust-bindgen/pull/2339
+Patch427:       rust-bindgen-2319-2339.patch
+
+# Needed with rust 1.70
+# https://github.com/mozilla/mp4parse-rust/commit/8b5b652d38e007e736bb442ccd5aa5ed699db100
+Patch428:       mp4parse-rust-8b5b652d38e007e736bb442ccd5aa5ed699db100.patch
 
 # PGO/LTO patches
 Patch600:        pgo.patch
@@ -517,7 +544,7 @@ BuildRequires:  pciutils-libs
 
 Obsoletes:      mozilla <= 37:1.7.13
 Provides:       webclient
-%if 0%{?rhel} == 8 && %{rhel_minor_version} < 6
+%if 0%{?rhel} == 8 && %{rhel8_minor_version} < 6
 %ifarch aarch64
 BuildRequires: gcc-toolset-12-annobin-plugin-gcc
 %endif
@@ -624,7 +651,8 @@ to run Firefox explicitly on X11.
 %prep
 echo "Build environment"
 echo "dist                  %{?dist}"
-echo "RHEL 8 minor version: %{?rhel_minor_version}"
+echo "RHEL 8 minor version: %{?rhel8_minor_version}"
+echo "RHEL 9 minor version: %{?rhel9_minor_version}"
 echo "use_bundled_ffi       %{?use_bundled_ffi}"
 echo "bundle_nss            %{?bundle_nss}"
 echo "system_nss            %{?system_nss}"
@@ -658,7 +686,8 @@ echo "use_rustts            %{?use_rustts}"
 %patch77 -p1 -b .mozilla-1775202
 
 %patch73 -p1 -b .build-ascii-decode-fail-rhel7
-%if 0%{?rhel} == 7
+%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel8_minor_version} >= 9)
+# Also c8s/rhel-8.9.0 has only node 10.24.0, this is build-only.
 %patch78 -p1 -b .build-rhel7-lower-node-min-version
 %endif
 
@@ -689,6 +718,14 @@ echo "use_rustts            %{?use_rustts}"
 %patch423 -p1 -b .svg-rendering
 %patch424 -p1 -b .D158770.diff
 %patch425 -p1 -b .mozilla-1833330
+
+%if 0%{?fedora} >= 38 || (0%{?rhel} == 9 && %{rhel9_minor_version} >= 3) || (0%{?rhel} == 8 && %{rhel8_minor_version} >= 9)
+# MUST ONLY be applied for building against clang LLVM 16.
+# Would crash with earlier clang.
+%patch -P 427 -p1 -b .rust-bindgen-2319-2339
+# Needed with rust 1.70
+%patch -P 428 -p1 -b .mp4parse-rust-8b5b652d38e007e736bb442ccd5aa5ed699db100
+%endif
 
 # PGO patches
 %if %{build_with_pgo}
@@ -792,7 +829,7 @@ echo "ac_add_options --disable-crashreporter" >> .mozconfig
 %endif
 
 # AV1 requires newer nasm that was rebased in 8.4
-%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel_minor_version} < 4)
+%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel8_minor_version} < 4)
 echo "ac_add_options --disable-av1" >> .mozconfig
 %endif
 
@@ -887,7 +924,7 @@ function install_rpms_to_current_dir() {
 %endif
 
 set +e
-%if 0%{?rhel} == 8 && %{rhel_minor_version} < 6
+%if 0%{?rhel} == 8 && %{rhel8_minor_version} < 6
 %ifarch aarch64
 source scl_source enable gcc-toolset-12
 %endif
@@ -1453,6 +1490,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Fri Jun 30 2023 Eike Rathke <erack@redhat.com> - 102.13.0-2
+- Update to 102.13.0 build2
+
+* Thu Jun 29 2023 Eike Rathke <erack@redhat.com> - 102.13.0-1
+- Update to 102.13.0 build1
+
 * Wed May 31 2023 Eike Rathke <erack@redhat.com> - 102.12.0-1
 - Update to 102.12.0 build1
 
