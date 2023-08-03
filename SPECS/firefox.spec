@@ -218,8 +218,8 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.13.0
-Release:        2%{?dist}
+Version:        102.14.0
+Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -227,7 +227,7 @@ License:        MPLv1.1 or GPLv2+ or LGPLv2+
 # If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
 # firefox-102.8.0esr.b2.processed-source.tar.xz
 # When unset use processed source file name as is.
-%global buildnum .b2
+#%%global buildnum .b2
 
 %if 0%{?rhel} == 9
 ExcludeArch:    %{ix86}
@@ -240,7 +240,7 @@ ExcludeArch:    %{ix86}
   %endif
 %endif
 %if 0%{?rhel} == 7
-ExcludeArch:    s390 ppc
+ExcludeArch:    aarch64 s390 ppc
 %endif
 # We can't use the official tarball as it contains some test files that use
 # licenses that are rejected by Red Hat Legal.
@@ -249,7 +249,7 @@ ExcludeArch:    s390 ppc
 # Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230630.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230725.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -331,15 +331,6 @@ Patch422:        one_swizzle_to_rule_them_all.patch
 Patch423:        svg-rendering.patch
 Patch424:        D158770.diff
 Patch425:        mozilla-1833330.patch
-
-# With clang LLVM 16 rust-bindgen 0.56.0 is too old, combined
-# https://github.com/rust-lang/rust-bindgen/pull/2319
-# https://github.com/rust-lang/rust-bindgen/pull/2339
-Patch427:       rust-bindgen-2319-2339.patch
-
-# Needed with rust 1.70
-# https://github.com/mozilla/mp4parse-rust/commit/8b5b652d38e007e736bb442ccd5aa5ed699db100
-Patch428:       mp4parse-rust-8b5b652d38e007e736bb442ccd5aa5ed699db100.patch
 
 # PGO/LTO patches
 Patch600:        pgo.patch
@@ -718,14 +709,6 @@ echo "use_rustts            %{?use_rustts}"
 %patch423 -p1 -b .svg-rendering
 %patch424 -p1 -b .D158770.diff
 %patch425 -p1 -b .mozilla-1833330
-
-%if 0%{?fedora} >= 38 || (0%{?rhel} == 9 && %{rhel9_minor_version} >= 3) || (0%{?rhel} == 8 && %{rhel8_minor_version} >= 9)
-# MUST ONLY be applied for building against clang LLVM 16.
-# Would crash with earlier clang.
-%patch -P 427 -p1 -b .rust-bindgen-2319-2339
-# Needed with rust 1.70
-%patch -P 428 -p1 -b .mp4parse-rust-8b5b652d38e007e736bb442ccd5aa5ed699db100
-%endif
 
 # PGO patches
 %if %{build_with_pgo}
@@ -1490,6 +1473,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Tue Jul 25 2023 Eike Rathke <erack@redhat.com> - 102.14.0-1
+- Update to 102.14.0 build1
+
 * Fri Jun 30 2023 Eike Rathke <erack@redhat.com> - 102.13.0-2
 - Update to 102.13.0 build2
 
