@@ -219,7 +219,7 @@ end}
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
 Version:        102.14.0
-Release:        1%{?dist}
+Release:        3%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
 
@@ -1473,6 +1473,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
+* Wed Aug 09 2023 Eike Rathke <erack@redhat.com> - 102.14.0-3
+- Bump NVR to rebuild
+
+* Wed Aug 09 2023 Jan Horak <jhorak@redhat.com> - 102.14.0-2
+- Rebuild due to rhbz#2228948
+
 * Tue Jul 25 2023 Eike Rathke <erack@redhat.com> - 102.14.0-1
 - Update to 102.14.0 build1
 
