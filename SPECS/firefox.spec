@@ -1,21 +1,18 @@
 %global disable_toolsets  0
-# Produce a build suitable for release, i.e. use PGO/LTO. You can turn it off
-# when building locally to reduce build time.
-%global release_build     1
 
+# Produce debug (non-optimized) package build. Suitable for debugging only
+# as the build is *very* slow.
+%global debug_build       0
 # Run Mozilla test suite as a part of compile rpm section. Turn off when
 # building locally and don't want to spend 24 hours waiting for results.
 %global run_firefox_tests 0
+
 %ifarch x86_64 %{ix86}
 %global run_firefox_tests 0
 %endif
 
-# Don't create debuginfo rpm packages. It reduces build time as
-# exctracting debuginfo takes long time.
-%global create_debuginfo  1
-
 %{lua:
-function dist_to_rhel8_minor(str, start)
+function dist_to_rhel_minor(str, start)
   match = string.match(str, ".module%+el8.%d+")
   if match then
      return string.sub(match, 13)
@@ -28,11 +25,6 @@ function dist_to_rhel8_minor(str, start)
   if match then
      return 9
   end
-  return -1
-end}
-
-%{lua:
-function dist_to_rhel9_minor(str, start)
   match = string.match(str, ".module%+el9.%d+")
   if match then
      return string.sub(match, 13)
@@ -48,169 +40,90 @@ function dist_to_rhel9_minor(str, start)
   return -1
 end}
 
-%global rhel8_minor_version %{lua:print(dist_to_rhel8_minor(rpm.expand("%dist")))}
-%global rhel9_minor_version %{lua:print(dist_to_rhel9_minor(rpm.expand("%dist")))}
+%global rhel_minor_version %{lua:print(dist_to_rhel_minor(rpm.expand("%dist")))}
 
-# Produce debug (non-optimized) package build. Suitable for debugging only
-# as the build is *very* slow.
-%global debug_build       0
-
+# System libraries options
 %global system_nss        1
 %global bundle_nss        0
 
 %if 0%{?rhel} == 8
-  %if %{rhel8_minor_version} <= 4
+  %if %{rhel_minor_version} <= 6
+    %global bundle_nss        1
+    %global system_nss        1
+  %endif
+%endif
+%if 0%{?rhel} == 9
+  %if %{rhel_minor_version} <= 0
     %global bundle_nss        1
     %global system_nss        1
   %endif
 %endif
 
-%global build_with_asan   0
-
-%global use_llvmts        0
-%global use_nodejsts      0
-%if 0%{?rhel} < 8
-%global use_llvmts        1
-%global use_nodejsts      1
-%endif
-%if %{run_firefox_tests} 
-%global test_on_wayland   1
-%endif
-
-
-%global nodejs_rb         nodejs
+%global dts_version       10
 %global llvm_version      7.0
-%if "%{toolchain}" == "clang"
-%global build_with_clang 1
-%else
-%global build_with_clang 0
+%global nspr_version      4.35
+%global nspr_version_max  4.36
+%global nss_version       3.90
+%global nss_version_max   3.91
+%global rust_version      1.66
+%global system_libvpx     0
+
+# Toolsets setup
+%global use_dts           0
+%global use_gcc_ts        0
+%global use_llvm_ts       0
+%global use_nodejs_scl    0
+%global use_rust_ts       1
+%global use_python3_scl   0
+
+%global nodejs_build_req  nodejs
+
+%if 0%{?rhel} >= 8
+  %global use_rust_ts     0
 %endif
 
-%ifarch armv7hl
-%global create_debuginfo  0
+%if 0%{?rhel} == 8 && %{rhel_minor_version} < 6
+  %ifarch aarch64
+%global use_gcc_ts        1
+  %endif
 %endif
+
 %if 0%{?rhel} == 7
   %global use_dts         1
-  %global nodejs_rb       rh-nodejs10-nodejs
+  %global use_llvm_ts      1
+  %global use_nodejs_scl   1
+  %global nodejs_build_req rh-nodejs10-nodejs
   %global llvm_version    11.0
-%endif
-
-# Temporary disabled due to
-# https://bugzilla.redhat.com/show_bug.cgi?id=1951606
-%global enable_mozilla_crashreporter 0
-
-%global system_ffi        1
-%ifarch armv7hl
-%global system_libvpx     1
-%else
-%global system_libvpx     0
-%endif
-%global hardened_build    1
-%global system_jpeg       1
-%global disable_elfhack   1
-%global use_bundled_cbindgen  1
-%if %{debug_build}
-%global release_build     0
-%endif
-# Build PGO+LTO on x86_64 only due to build issues
-# on other arches.
-%global build_with_pgo    0
-%ifarch x86_64
-%if %{release_build}
-%global build_with_pgo    0
-%endif
-%endif
-%global use_rustts        1
-%global dts_version       10
-%global rust_version      1.62
-%if 0%{?rhel} >= 8
-  %global use_rustts      0
-%endif
-%if 0%{?flatpak}
-%global build_with_pgo    0
+  %global use_python3_scl  1
 %endif
 
 %if 0%{?disable_toolsets}
-%global use_rustts        0
 %global use_dts           0
-%global use_llvmts        0
-%global use_nodejsts      0
-%global nodejs_rb         nodejs
-%endif
-
-# Big endian platforms
-%ifarch ppc64 s390x
-%global big_endian        1
-%endif
-
-%if 0%{?build_with_pgo}
-%global use_xvfb          1
-%global build_tests       1
-%endif
-
-%if 0%{?run_firefox_tests}
-%global use_xvfb          1
-%global build_tests       1
+%global use_llvm_ts       0
+%global use_nodejs_scl    0
+%global use_rust_ts       0
+%global use_python3_scl   0
 %endif
 
 %global launch_wayland_compositor 0
-%if %{build_with_pgo} && 0%{?test_on_wayland}
-%global launch_wayland_compositor 1
-%endif
-%if %{run_firefox_tests} && 0%{?test_on_wayland}
-%global launch_wayland_compositor 1
-%endif
-
-# We need to use full path because of flatpak where datadir is /app/share
-%global default_bookmarks_file  /usr/share/bookmarks/default-bookmarks.html
-%global firefox_app_id  \{ec8030f7-c20a-464f-9b0e-13a3a9e97384\}
-# Minimal required versions
-%global cairo_version 1.13.1
-%global freetype_version 2.1.9
-%global libnotify_version 0.7.0
-%if %{?system_libvpx}
-%global libvpx_version 1.8.2
+%if 0%{?run_firefox_tests}
+  %global test_on_wayland           1
+  %global launch_wayland_compositor 1
+  %global build_tests               1
 %endif
 
-%if %{?system_nss}
-%global nspr_version 4.34
-%global nspr_build_version %{nspr_version}
-%global nss_version 3.79
-%global nss_build_version %{nss_version}
-%endif
 
 %global mozappdir     %{_libdir}/firefox
-%global mozappdirdev  %{_libdir}/firefox-devel-%{version}
 %global langpackdir   %{mozappdir}/browser/extensions
-%global tarballdir    firefox-%{version}
-
 %define bundled_install_path %{mozappdir}/bundled
-%global official_branding       1
-
-# We could use %%include, but in %%files, %%post and other sections, but in these
-# sections it could lead to syntax errors about unclosed %%if. Work around it by
-# using the following macro
-%define include_file() %{expand:%(cat '%1')}
+%global pre_version          esr
+# Workaround the dreaded "upstream source file changed content" rpminspect failure.
+# If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
+# firefox-102.8.0esr.b2.processed-source.tar.xz
+# When unset use processed source file name as is.
+##global buildnum             .b2
 
 %bcond_without langpacks
-
-%global pre_version   esr
-%if !%{release_build}
-%global pre_tag .npgo
-%endif
-%if %{build_with_clang}
-%global pre_tag .clang
-%endif
-%if %{build_with_asan}
-%global pre_tag .asan
-%global build_with_pgo    0
-%endif
-%if !%{system_nss}
-%global nss_tag .nss
-%endif
-%if %{debug_build}
-%global pre_tag .debug
-%endif
 
 # Exclude private libraries from autogenerated provides and requires
 %global __provides_exclude_from ^%{mozappdir}
@@ -218,22 +131,16 @@ end}
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        102.15.1
+Version:        115.3.1
 Release:        1%{?dist}
 URL:            https://www.mozilla.org/firefox/
 License:        MPLv1.1 or GPLv2+ or LGPLv2+
-
-# Workaround the dreaded "upstream source file changed content" rpminspect failure.
-# If set to .b2 or .b3 ... the processed source file needs to be renamed before upload, e.g.
-# firefox-102.8.0esr.b2.processed-source.tar.xz
-# When unset use processed source file name as is.
-#%%global buildnum .b2
 
 %if 0%{?rhel} == 9
 ExcludeArch:    %{ix86}
 %endif
 %if 0%{?rhel} == 8
-  %if %{rhel8_minor_version} == 1
+  %if %{rhel_minor_version} == 1
 ExcludeArch:    %{ix86} aarch64 s390x
   %else
 ExcludeArch:    %{ix86}
@@ -242,14 +149,15 @@ ExcludeArch:    %{ix86}
 %if 0%{?rhel} == 7
 ExcludeArch:    aarch64 s390 ppc
 %endif
+
 # We can't use the official tarball as it contains some test files that use
 # licenses that are rejected by Red Hat Legal.
 # The official tarball has to be always processed by the process-official-tarball
 # script
-# Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
+# Link to original tarball: https://archive.mozilla.org/pub/firefox/releases/%%{version}%%{?pre_version}/source/firefox-%%{version}%%{?pre_version}.source.tar.xz
 Source0:        firefox-%{version}%{?pre_version}%{?buildnum}.processed-source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20230913.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20230929.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        process-official-tarball
@@ -268,302 +176,278 @@ Source32:       node-stdout-nonblocking-wrapper
 Source33:       firefox.appdata.xml.in
 Source34:       firefox-search-provider.ini
 Source35:       google-loc-api-key
+Source36:       testing.sh
 Source37:       mochitest-python.tar.gz
-Source38:       print_results
-Source39:       print-errors
-Source40:       run-tests-x11
-Source41:       run-tests-wayland
-Source42:       psummary
-Source43:       print_failures
-Source44:       print-error-reftest
-Source45:       run-wayland-compositor
-Source403:      nss-3.79.0-11.el8_1.src.rpm
+
+# Bundled libraries
 Source401:      nss-setup-flags-env.inc
-Source402:      nspr-4.34.0-3.el8_1.src.rpm
+Source402:      nspr-4.35.0-1.el8_1.src.rpm
+Source403:      nss-3.90.0-3.el8_1.src.rpm
+Source404:      nss-3.90.0-3.el9_0.src.rpm
 
-# Build patches
-Patch3:         mozilla-build-arm.patch
-Patch25:        rhbz-1219542-s390-build.patch
-# Fixing missing cacheFlush when JS_CODEGEN_NONE is used (s390x)
-Patch40:        build-aarch64-skia.patch
-Patch41:        build-disable-elfhack.patch
-Patch44:        build-arm-libopus.patch
-Patch47:        fedora-shebang-build.patch
-Patch49:        build-arm-libaom.patch
-Patch53:        firefox-gcc-build.patch
-Patch54:        mozilla-1669639.patch
-Patch71:        0001-GLIBCXX-fix-for-GCC-12.patch
-Patch72:        build-remove-dav1d-from-wayland-dep.patch
-Patch73:        build-ascii-decode-fail-rhel7.patch
-Patch75:        build-big-endian-errors.patch
-Patch76:        firefox-nss-version.patch
-Patch77:        mozilla-1775202.patch
-Patch78:        build-rhel7-lower-node-min-version.patch
+# ---- RHEL specific patches ---
+# -- Downstream only --
+Patch01:        build-disable-elfhack.patch
+Patch02:        firefox-gcc-build.patch
+Patch03:        build-big-endian-errors.patch
+Patch05:        build-rhel7-lower-node-min-version.patch
+Patch06:        build-ppc64-abiv2.patch
+Patch07:        build-rhel7-nasm-dwarf.patch
+# Disable PipeWire support for PipeWire 0.2
+Patch08:       disable-pipewire.patch
+Patch09:       rhbz-2131158-webrtc-nss-fix.patch
 
+# -- Upstreamed patches --
+Patch51:       mozilla-bmo1170092.patch
 
-# Test patches
+# -- Submitted upstream, not merged --
+Patch101:       mozilla-bmo1636168-fscreen.patch
+Patch102:       mozilla-bmo1670333.patch
+# Big endian fix
+Patch103:       mozilla-bmo1504834-part1.patch
+Patch104:       mozilla-bmo1504834-part3.patch
+# Big endian fix
+Patch105:       mozilla-bmo849632.patch
+# Big endian fix
+Patch106:       mozilla-bmo998749.patch
+# Big endian fix
+Patch107:       mozilla-bmo1716707-swizzle.patch
+Patch108:       mozilla-bmo1716707-svg.patch
+Patch109:       mozilla-bmo1789216-disable-av1.patch
+
+# ---- Fedora specific patches ----
+Patch151:       firefox-enable-addons.patch
+Patch152:       rhbz-1173156.patch
+Patch153:       fedora-shebang-build.patch
+Patch154:       firefox-nss-addon-hack.patch
+# ARM run-time patch
+Patch155:       rhbz-1354671.patch
+
+# ---- Test patches ----
 # Generate without context by
 # GENDIFF_DIFF_ARGS=-U0 gendiff firefox-xxxx .firefox-tests-xpcshell
 # GENDIFF_DIFF_ARGS=-U0 gendiff firefox-xxxx .firefox-tests-reftest
-Patch102:       firefox-tests-xpcshell-freeze.patch
+Patch201:       firefox-tests-xpcshell-freeze.patch
 
-# Fedora specific patches
-Patch215:        firefox-enable-addons.patch
-Patch219:        rhbz-1173156.patch
-Patch224:        mozilla-1170092.patch
-#ARM run-time patch
-Patch226:        rhbz-1354671.patch
-Patch229:        firefox-nss-addon-hack.patch
-Patch230:        D110204-fscreen.diff
-Patch231:        webrtc-nss-fix.patch
-# Backported WebRTC changes for PipeWire/Wayland screen sharing support
-Patch232:        libwebrtc-screen-cast-sync.patch
-
-# Upstream patches
-Patch415:        mozilla-1670333.patch
-Patch416:        mozilla-bmo1005535.patch
-Patch417:        mozilla-bmo1504834-part1.patch
-Patch418:        mozilla-bmo1504834-part3.patch
-Patch419:        mozilla-bmo849632.patch
-Patch420:        mozilla-bmo998749.patch
-Patch421:        mozilla-s390x-skia-gradient.patch
-Patch422:        one_swizzle_to_rule_them_all.patch
-Patch423:        svg-rendering.patch
-Patch424:        D158770.diff
-Patch425:        mozilla-1833330.patch
-
-# PGO/LTO patches
-Patch600:        pgo.patch
-Patch602:        mozilla-1516803.patch
-
-Patch1008:      build-rhel7-nasm-dwarf.patch
-
-%if %{?system_nss}
-%if !0%{?bundle_nss}
+# BUILD REQURES/REQUIRES
+%if %{?system_nss} && !0%{?bundle_nss}
 BuildRequires:  pkgconfig(nspr) >= %{nspr_version}
+BuildRequires:  pkgconfig(nspr) < %{nspr_version_max}
 BuildRequires:  pkgconfig(nss) >= %{nss_version}
+BuildRequires:  pkgconfig(nss) < %{nss_version_max}
 BuildRequires:  nss-static >= %{nss_version}
+BuildRequires:  nss-static < %{nss_version_max}
 %endif
+
+%if %{?system_libvpx}
+BuildRequires:  libvpx-devel >= 1.8.2
 %endif
-BuildRequires:  pkgconfig(libpng)
-%if %{?system_jpeg}
-BuildRequires:  libjpeg-devel
-%endif
-BuildRequires:  zip
+
 BuildRequires:  bzip2-devel
-BuildRequires:  pkgconfig(zlib)
-BuildRequires:  pkgconfig(gtk+-3.0)
-BuildRequires:  pkgconfig(gtk+-2.0)
-BuildRequires:  pkgconfig(krb5)
-BuildRequires:  pkgconfig(pango)
-BuildRequires:  pkgconfig(freetype2) >= %{freetype_version}
-BuildRequires:  pkgconfig(xt)
-BuildRequires:  pkgconfig(xtst)
-BuildRequires:  pkgconfig(xrender)
-BuildRequires:  pkgconfig(libstartup-notification-1.0)
-BuildRequires:  pkgconfig(libnotify) >= %{libnotify_version}
-BuildRequires:  pkgconfig(dri)
-BuildRequires:  pkgconfig(libcurl)
-BuildRequires:  pkgconfig(alsa)
+BuildRequires:  dbus-glib-devel
+BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
+BuildRequires:  libjpeg-devel
 BuildRequires:  libstdc++-devel
 BuildRequires:  libstdc++-static
-BuildRequires:  dbus-glib-devel
-%if %{?system_libvpx}
-BuildRequires:  libvpx-devel >= %{libvpx_version}
-%endif
 BuildRequires:  m4
+BuildRequires:  make
+BuildRequires:  nasm >= 1.13
+BuildRequires:  %{nodejs_build_req} >= 10.21
+BuildRequires:  pciutils-libs
+BuildRequires:  perl-interpreter
+BuildRequires:  pkgconfig(alsa)
+BuildRequires:  pkgconfig(dri)
+BuildRequires:  pkgconfig(freetype2)
+BuildRequires:  pkgconfig(gtk+-3.0)
+BuildRequires:  pkgconfig(krb5)
+BuildRequires:  pkgconfig(libcurl)
+BuildRequires:  pkgconfig(libffi)
+BuildRequires:  pkgconfig(libnotify)
+BuildRequires:  pkgconfig(libpng)
 BuildRequires:  pkgconfig(libpulse)
+BuildRequires:  pkgconfig(libstartup-notification-1.0)
+BuildRequires:  pkgconfig(pango)
+BuildRequires:  pkgconfig(xrender)
+BuildRequires:  pkgconfig(xt)
+BuildRequires:  pkgconfig(xtst)
+BuildRequires:  pkgconfig(zlib)
+BuildRequires:  zip
 
-%if 0%{?use_dts}
-BuildRequires:  devtoolset-%{dts_version}-gcc-c++
-BuildRequires:  devtoolset-%{dts_version}-gcc
-BuildRequires:  devtoolset-%{dts_version}-libatomic-devel
-%endif
-%if 0%{?rhel} == 9
-BuildRequires:  gcc
-BuildRequires:  gcc-c++
-BuildRequires:  cargo
-BuildRequires:  rust
-BuildRequires:  clang clang-libs llvm
-%endif
-BuildRequires:  %{nodejs_rb} >= 10.21
 %if 0%{?rhel} == 7
+%if 0%{?use_python3_scl}
+BuildRequires:  rh-python38-python-devel
+BuildRequires:  rh-python38-python-setuptools
 BuildRequires:  scl-utils
+%endif
 BuildRequires:  findutils
-%endif
-%if 0%{?rhel} == 8
-BuildRequires:  cargo
-BuildRequires:  rust >= %{rust_version}
-BuildRequires:  llvm >= %{llvm_version}
-BuildRequires:  llvm-devel >= %{llvm_version}
-BuildRequires:  clang >= %{llvm_version}
-BuildRequires:  clang-devel >= %{llvm_version}
-BuildRequires:  rustfmt >= %{rust_version}
-%endif
-
-%if 0%{?use_rustts}
-BuildRequires:  rust-toolset-%{rust_version}
-%endif
-
-%if 0%{?use_llvmts}
-BuildRequires:  llvm-toolset-%{llvm_version}
-BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
-BuildRequires:  llvm-toolset-%{llvm_version}-clang
-BuildRequires:  llvm-toolset-%{llvm_version}-clang-devel
-%endif
-
-
-%if 0%{?rhel} > 7
+%else
 BuildRequires:  pipewire-devel
 %endif
 
-%if !0%{?use_bundled_cbindgen}
-BuildRequires:  cbindgen
-%endif
-BuildRequires:  nasm >= 1.13
-BuildRequires:  libappstream-glib
-
-%if 0%{?big_endian}
-BuildRequires:  icu
-%endif
-# Bundled nss/nspr requirement
-%if 0%{?bundle_nss}
-BuildRequires:    nss-softokn
-BuildRequires:    sqlite-devel
-BuildRequires:    zlib-devel
-BuildRequires:    pkgconfig
-BuildRequires:    gawk
-BuildRequires:    psmisc
-BuildRequires:    perl-interpreter
-BuildRequires:    gcc-c++
-BuildRequires:    xmlto
+%if 0%{?rhel} == 8
+BuildRequires:  cargo
+BuildRequires:  clang-devel >= %{llvm_version}
+BuildRequires:  clang >= %{llvm_version}
+BuildRequires:  llvm-devel >= %{llvm_version}
+BuildRequires:  llvm >= %{llvm_version}
+  %if 0%{?disable_toolsets} == 0
+BuildRequires:  python38-devel
+BuildRequires:  python38-setuptools
+  %endif
+BuildRequires:  rustfmt >= %{rust_version}
+BuildRequires:  rust >= %{rust_version}
 %endif
 
-Requires:       mozilla-filesystem
-#not known or rhel7
-#Recommends:     mozilla-openh264 >= 2.1.1
-#Recommends:     libva
-Requires:       p11-kit-trust
-Requires:       pciutils-libs
-%if %{?system_nss}
-%if !0%{?bundle_nss}
-Requires:       nspr >= %{nspr_build_version}
-Requires:       nss >= %{nss_build_version}
-%endif
-%endif
+%if 0%{?rhel} == 9
+BuildRequires:  cargo
+BuildRequires:  clang clang-libs llvm
+BuildRequires:  gcc
+BuildRequires:  gcc-c++
 BuildRequires:  python3-devel
 BuildRequires:  python3-setuptools
+BuildRequires:  rust
+%endif
 
-BuildRequires:  desktop-file-utils
-Requires:       redhat-indexhtml
+%if 0%{?use_dts}
+BuildRequires:  devtoolset-%{dts_version}-gcc
+BuildRequires:  devtoolset-%{dts_version}-gcc-c++
+BuildRequires:  devtoolset-%{dts_version}-libatomic-devel
+%endif
+
+%if 0%{?use_llvm_ts}
+BuildRequires:  llvm-toolset-%{llvm_version}
+BuildRequires:  llvm-toolset-%{llvm_version}-clang
+BuildRequires:  llvm-toolset-%{llvm_version}-clang-devel
+BuildRequires:  llvm-toolset-%{llvm_version}-llvm-devel
+%endif
+
+%if 0%{?use_rust_ts}
+BuildRequires:  rust-toolset-%{rust_version}
+%endif
+
+# Bundled nss/nspr requirement
+%if 0%{?bundle_nss}
+BuildRequires:    gawk
+BuildRequires:    gcc-c++
+BuildRequires:    nss-softokn
+BuildRequires:    perl-interpreter
+BuildRequires:    pkgconfig
+BuildRequires:    psmisc
+BuildRequires:    sqlite-devel
+BuildRequires:    xmlto
+BuildRequires:    zlib-devel
+%endif
 
 %if !0%{?flatpak}
 #TODO
 BuildRequires:  system-bookmarks
 %endif
-%if %{?system_ffi}
-BuildRequires:  pkgconfig(libffi)
+
+%if 0%{?test_on_wayland}
+BuildRequires:  dbus-x11
+BuildRequires:  gnome-keyring
+BuildRequires:  gnome-settings-daemon
+BuildRequires:  gsettings-desktop-schemas
+BuildRequires:  mesa-dri-drivers
+BuildRequires:  mutter
+BuildRequires:  xorg-x11-server-Xwayland
 %endif
 
-%if 0%{?use_xvfb}
-BuildRequires:  xorg-x11-server-Xvfb
-%endif
-%if %{build_with_asan}
-BuildRequires:  libasan
-BuildRequires:  libasan-static
-%endif
-BuildRequires:  perl-interpreter
-#BuildRequires:  fdk-aac-free-devel not on rhel8
-%if 0%{?test_on_wayland}
-BuildRequires:  mutter
-BuildRequires:  gsettings-desktop-schemas
-BuildRequires:  gnome-settings-daemon
-BuildRequires:  mesa-dri-drivers
-BuildRequires:  xorg-x11-server-Xwayland
-BuildRequires:  dbus-x11
-BuildRequires:  gnome-keyring
-%endif
 %if 0%{?run_firefox_tests}
-BuildRequires:  procps-ng
-BuildRequires:  nss-tools
-BuildRequires:  dejavu-sans-mono-fonts
-BuildRequires:  dejavu-sans-fonts
-BuildRequires:  dejavu-serif-fonts
+BuildRequires:  abattis-cantarell-fonts
 BuildRequires:  dbus-x11
+BuildRequires:  dejavu-sans-fonts
+BuildRequires:  dejavu-sans-mono-fonts
+BuildRequires:  dejavu-serif-fonts
 BuildRequires:  gnome-keyring
-BuildRequires:  mesa-dri-drivers
-# ----------------------------------------
+BuildRequires:  google-carlito-fonts
+BuildRequires:  google-droid-sans-fonts
+BuildRequires:  google-noto-cjk-fonts-common
+BuildRequires:  google-noto-emoji-color-fonts
+BuildRequires:  google-noto-fonts-common
+BuildRequires:  google-noto-sans-cjk-ttc-fonts
+BuildRequires:  google-noto-sans-fonts
+BuildRequires:  google-noto-sans-gurmukhi-fonts
+BuildRequires:  google-noto-sans-sinhala-vf-fonts
+BuildRequires:  jomolhari-fonts
+BuildRequires:  khmeros-base-fonts
 BuildRequires:  liberation-fonts-common
 BuildRequires:  liberation-mono-fonts
 BuildRequires:  liberation-sans-fonts
 BuildRequires:  liberation-serif-fonts
-# ----------------------------------
-# Missing on f32
-%if 0%{?fedora} > 33
-BuildRequires:  google-carlito-fonts
-%endif
-BuildRequires:  google-droid-sans-fonts
-BuildRequires:  google-noto-fonts-common
-BuildRequires:  google-noto-cjk-fonts-common
-BuildRequires:  google-noto-sans-cjk-ttc-fonts
-BuildRequires:  google-noto-sans-gurmukhi-fonts
-BuildRequires:  google-noto-sans-fonts
-BuildRequires:  google-noto-emoji-color-fonts
-BuildRequires:  google-noto-sans-sinhala-vf-fonts
-# -----------------------------------
-BuildRequires:  thai-scalable-fonts-common
-BuildRequires:  thai-scalable-waree-fonts
-BuildRequires:  khmeros-base-fonts
-BuildRequires:  jomolhari-fonts
-# ----------------------------------
 BuildRequires:  lohit-tamil-fonts
 BuildRequires:  lohit-telugu-fonts
-# ----------------------------------
+BuildRequires:  mesa-dri-drivers
+BuildRequires:  nss-tools
 BuildRequires:  paktype-naskh-basic-fonts
-# faild to build in Koji / f32
-%if 0%{?fedora} > 33
+BuildRequires:  procps-ng
 BuildRequires:  pt-sans-fonts
-%endif
-BuildRequires:  smc-meera-fonts
+#BuildRequires:  smc-meera-fonts
 BuildRequires:  stix-fonts
-BuildRequires:  abattis-cantarell-fonts
+BuildRequires:  thai-scalable-fonts-common
+BuildRequires:  thai-scalable-waree-fonts
 BuildRequires:  xorg-x11-fonts-ISO8859-1-100dpi
 BuildRequires:  xorg-x11-fonts-misc
+BuildRequires:  xorg-x11-server-Xvfb
 %endif
-BuildRequires:  make
-BuildRequires:  pciutils-libs
+
+%if 0%{?rhel} == 8 && %{rhel_minor_version} < 6
+  %ifarch aarch64
+BuildRequires: gcc-toolset-12-gcc-plugin-annobin
+  %endif
+%endif
+
+Requires:       mozilla-filesystem
+Requires:       p11-kit-trust
+Requires:       pciutils-libs
+Requires:       redhat-indexhtml
+
+%if %{?system_nss} && !0%{?bundle_nss}
+Requires:       nspr >= %{nspr_version}
+Requires:       nss >= %{nss_version}
+%endif
 
 Obsoletes:      mozilla <= 37:1.7.13
 Provides:       webclient
-%if 0%{?rhel} == 8 && %{rhel8_minor_version} < 6
-%ifarch aarch64
-BuildRequires: gcc-toolset-12-annobin-plugin-gcc
-%endif
-%endif
 
 # Bundled libraries
+#Provides: bundled(libjxl) it's used only on nightly builds
 Provides: bundled(angle)
+Provides: bundled(aom)
 Provides: bundled(audioipc-2)
+Provides: bundled(bergamot-translator)
 Provides: bundled(brotli)
+Provides: bundled(bsdiff)
 Provides: bundled(cairo)
 Provides: bundled(cfworker)
+Provides: bundled(cld2)
+Provides: bundled(cubeb)
 Provides: bundled(d3.js)
 Provides: bundled(double-conversion)
 Provides: bundled(expat)
+Provides: bundled(fastText)
+Provides: bundled(fathom)
 Provides: bundled(fdlibm)
 Provides: bundled(ffvpx)
 Provides: bundled(freetype2)
+Provides: bundled(function2)
+Provides: bundled(gemmology)
 Provides: bundled(graphite2)
 Provides: bundled(harfbuzz)
 Provides: bundled(highway)
+Provides: bundled(hunspell)
 Provides: bundled(intgemm)
+Provides: bundled(irregexp)
+Provides: bundled(jpeg-xl)
 Provides: bundled(kissfft)
 Provides: bundled(libaom)
 Provides: bundled(libcubeb)
 Provides: bundled(libdav1d)
+Provides: bundled(libdrm)
+Provides: bundled(libepoxy)
+Provides: bundled(libgbm)
 Provides: bundled(libjpeg)
-Provides: bundled(libjxl)
-Provides: bundled(libjxl)
 Provides: bundled(libmar)
 Provides: bundled(libmkv)
 Provides: bundled(libnestegg)
@@ -581,33 +465,480 @@ Provides: bundled(libvpx)
 Provides: bundled(libwebp)
 Provides: bundled(libwebrtc)
 Provides: bundled(libyuv)
+Provides: bundled(lit)
 Provides: bundled(mp4parse-rust)
-Provides: bundled(mp4parse-rust)
-Provides: bundled(msgpack-c)
 Provides: bundled(msgpack-c)
 Provides: bundled(mtransport)
+Provides: bundled(nestegg)
+Provides: bundled(nICEr)
+Provides: bundled(nimbus)
 Provides: bundled(openmax_dl)
 Provides: bundled(openmax_il)
-Provides: bundled(openmax_il)
 Provides: bundled(ots)
+Provides: bundled(pdf.js)
+Provides: bundled(picosha2)
+Provides: bundled(PKI)
 Provides: bundled(qcms)
+Provides: bundled(rlbox)
 Provides: bundled(rlbox_sandboxing_api)
+Provides: bundled(rlbox_wasm2c_sandbox)
 Provides: bundled(sfntly)
 Provides: bundled(sipcc)
 Provides: bundled(skia)
+Provides: bundled(soundtouch)
 Provides: bundled(sqlite3)
 Provides: bundled(thebes)
+Provides: bundled(theora)
+Provides: bundled(usrsctp)
+Provides: bundled(wabt)
 Provides: bundled(wasm2c)
 Provides: bundled(WebRender)
+Provides: bundled(wgpu)
 Provides: bundled(woff2)
+Provides: bundled(xsimd)
 Provides: bundled(xz-embedded)
 Provides: bundled(ycbcr)
 Provides: bundled(zlib)
 
 %if 0%{?bundle_nss}
-Provides: bundled(nss) = 3.79.0
-Provides: bundled(nspr) = 4.34.0
+Provides: bundled(nss) = %{nss_version}
+Provides: bundled(nspr) = %{nspr_version}
 %endif
+
+# Rust third parties:
+# List obtained by `get_rust_bundled_provides.sh build.log` script::
+Provides: bundled(crate(aa-stroke)) = 0.1.0
+Provides: bundled(crate(adler)) = 1.0.2
+Provides: bundled(crate(ahash)) = 0.7.6
+Provides: bundled(crate(aho-corasick)) = 0.7.20
+Provides: bundled(crate(alsa)) = 0.7.0
+Provides: bundled(crate(alsa-sys)) = 0.3.1
+Provides: bundled(crate(anyhow)) = 1.0.69
+Provides: bundled(crate(app_services_logger)) = 0.1.0
+Provides: bundled(crate(app_units)) = 0.7.2
+Provides: bundled(crate(arrayref)) = 0.3.6
+Provides: bundled(crate(arrayvec)) = 0.7.2
+Provides: bundled(crate(ash)) = 0.37.2+1.3.238
+Provides: bundled(crate(askama)) = 0.11.1
+Provides: bundled(crate(askama_derive)) = 0.11.2
+Provides: bundled(crate(askama_escape)) = 0.10.3
+Provides: bundled(crate(askama_shared)) = 0.12.2
+Provides: bundled(crate(async-task)) = 4.3.0
+Provides: bundled(crate(async-trait)) = 0.1.64
+Provides: bundled(crate(atomic_refcell)) = 0.1.9
+Provides: bundled(crate(audioipc2)) = 0.5.0
+Provides: bundled(crate(audioipc2-client)) = 0.5.0
+Provides: bundled(crate(audioipc2-server)) = 0.5.0
+Provides: bundled(crate(audio_thread_priority)) = 0.26.1
+Provides: bundled(crate(authenticator)) = 0.4.0-alpha.15
+Provides: bundled(crate(authrs_bridge)) = 0.1.0
+Provides: bundled(crate(autocfg)) = 1.1.0
+Provides: bundled(crate(base64)) = 0.13.999
+Provides: bundled(crate(base64)) = 0.21.0
+Provides: bundled(crate(bhttp)) = 0.3.1
+Provides: bundled(crate(binary_http)) = 0.1.0
+Provides: bundled(crate(bincode)) = 1.3.3
+Provides: bundled(crate(bindgen)) = 0.63.999
+Provides: bundled(crate(bindgen)) = 0.64.0
+Provides: bundled(crate(bitflags)) = 1.3.2
+Provides: bundled(crate(bitflags)) = 2.999.999
+Provides: bundled(crate(bitreader)) = 0.3.6
+Provides: bundled(crate(bit-set)) = 0.5.3
+Provides: bundled(crate(bit-vec)) = 0.6.3
+Provides: bundled(crate(block-buffer)) = 0.10.3
+Provides: bundled(crate(bookmark_sync)) = 0.1.0
+Provides: bundled(crate(build-parallel)) = 0.1.2
+Provides: bundled(crate(builtins-static)) = 0.1.0
+Provides: bundled(crate(byteorder)) = 1.4.3
+Provides: bundled(crate(bytes)) = 1.4.0
+Provides: bundled(crate(cache-padded)) = 1.2.0
+Provides: bundled(crate(camino)) = 1.1.2
+Provides: bundled(crate(cargo_metadata)) = 0.15.3
+Provides: bundled(crate(cargo-platform)) = 0.1.2
+Provides: bundled(crate(cascade_bloom_filter)) = 0.1.0
+Provides: bundled(crate(cc)) = 1.0.73
+Provides: bundled(crate(cert_storage)) = 0.0.1
+Provides: bundled(crate(cexpr)) = 0.6.0
+Provides: bundled(crate(cfg-if)) = 0.1.999
+Provides: bundled(crate(cfg-if)) = 1.0.0
+Provides: bundled(crate(chardetng)) = 0.1.9
+Provides: bundled(crate(chardetng_c)) = 0.1.2
+Provides: bundled(crate(chrono)) = 0.4.19
+Provides: bundled(crate(chunky-vec)) = 0.1.0
+Provides: bundled(crate(clang-sys)) = 1.6.0
+Provides: bundled(crate(cmake)) = 0.1.999
+Provides: bundled(crate(codespan-reporting)) = 0.11.1
+Provides: bundled(crate(cose)) = 0.1.4
+Provides: bundled(crate(cose-c)) = 0.1.5
+Provides: bundled(crate(cpufeatures)) = 0.2.5
+Provides: bundled(crate(crc32fast)) = 1.3.2
+Provides: bundled(crate(crossbeam-channel)) = 0.5.6
+Provides: bundled(crate(crossbeam-deque)) = 0.8.2
+Provides: bundled(crate(crossbeam-epoch)) = 0.9.14
+Provides: bundled(crate(crossbeam-queue)) = 0.3.8
+Provides: bundled(crate(crossbeam-utils)) = 0.8.14
+Provides: bundled(crate(crypto-common)) = 0.1.6
+Provides: bundled(crate(crypto_hash)) = 0.1.0
+Provides: bundled(crate(cssparser)) = 0.31.0
+Provides: bundled(crate(cssparser-macros)) = 0.6.0
+Provides: bundled(crate(cstr)) = 0.2.11
+Provides: bundled(crate(cty)) = 0.2.2
+Provides: bundled(crate(cubeb)) = 0.10.3
+Provides: bundled(crate(cubeb-backend)) = 0.10.3
+Provides: bundled(crate(cubeb-core)) = 0.10.3
+Provides: bundled(crate(cubeb-pulse)) = 0.4.1
+Provides: bundled(crate(cubeb-sys)) = 0.10.3
+Provides: bundled(crate(dap_ffi)) = 0.1.0
+Provides: bundled(crate(darling)) = 0.13.99
+Provides: bundled(crate(darling)) = 0.14.3
+Provides: bundled(crate(darling_core)) = 0.14.3
+Provides: bundled(crate(darling_macro)) = 0.14.3
+Provides: bundled(crate(data-encoding)) = 2.3.3
+Provides: bundled(crate(data-encoding-ffi)) = 0.1.0
+Provides: bundled(crate(dbus)) = 0.6.5
+Provides: bundled(crate(derive_common)) = 0.0.1
+Provides: bundled(crate(derive_more)) = 0.99.17
+Provides: bundled(crate(digest)) = 0.10.6
+Provides: bundled(crate(dirs)) = 4.0.0
+Provides: bundled(crate(dirs-sys)) = 0.3.7
+Provides: bundled(crate(displaydoc)) = 0.2.3
+Provides: bundled(crate(dns-parser)) = 0.8.0
+Provides: bundled(crate(dogear)) = 0.5.0
+Provides: bundled(crate(dom)) = 0.1.0
+Provides: bundled(crate(dtoa)) = 0.4.8
+Provides: bundled(crate(dtoa-short)) = 0.3.3
+Provides: bundled(crate(either)) = 1.8.1
+Provides: bundled(crate(encoding_c)) = 0.9.8
+Provides: bundled(crate(encoding_c_mem)) = 0.2.6
+Provides: bundled(crate(encoding_glue)) = 0.1.0
+Provides: bundled(crate(encoding_rs)) = 0.8.32
+Provides: bundled(crate(enumset)) = 1.0.12
+Provides: bundled(crate(enumset_derive)) = 0.6.1
+Provides: bundled(crate(env_logger)) = 0.10.0
+Provides: bundled(crate(env_logger)) = 0.9.999
+Provides: bundled(crate(error-chain)) = 0.12.4
+Provides: bundled(crate(error-support)) = 0.1.0
+Provides: bundled(crate(error-support-macros)) = 0.1.0
+Provides: bundled(crate(etagere)) = 0.2.7
+Provides: bundled(crate(euclid)) = 0.22.7
+Provides: bundled(crate(fallible_collections)) = 0.4.6
+Provides: bundled(crate(fallible-iterator)) = 0.2.0
+Provides: bundled(crate(fallible-streaming-iterator)) = 0.1.9
+Provides: bundled(crate(fastrand)) = 1.9.0
+Provides: bundled(crate(ffi-support)) = 0.4.4
+Provides: bundled(crate(firefox-on-glean)) = 0.1.0
+Provides: bundled(crate(flate2)) = 1.0.25
+Provides: bundled(crate(fluent)) = 0.16.0
+Provides: bundled(crate(fluent-bundle)) = 0.15.2
+Provides: bundled(crate(fluent-fallback)) = 0.7.0
+Provides: bundled(crate(fluent-ffi)) = 0.1.0
+Provides: bundled(crate(fluent-langneg)) = 0.13.0
+Provides: bundled(crate(fluent-langneg-ffi)) = 0.1.0
+Provides: bundled(crate(fluent-pseudo)) = 0.3.1
+Provides: bundled(crate(fluent-syntax)) = 0.11.0
+Provides: bundled(crate(fnv)) = 1.0.7
+Provides: bundled(crate(fog_control)) = 0.1.0
+Provides: bundled(crate(freetype)) = 0.7.0
+Provides: bundled(crate(fs-err)) = 2.9.0
+Provides: bundled(crate(futures)) = 0.3.26
+Provides: bundled(crate(futures-channel)) = 0.3.26
+Provides: bundled(crate(futures-core)) = 0.3.26
+Provides: bundled(crate(futures-executor)) = 0.3.26
+Provides: bundled(crate(futures-io)) = 0.3.26
+Provides: bundled(crate(futures-macro)) = 0.3.26
+Provides: bundled(crate(futures-sink)) = 0.3.26
+Provides: bundled(crate(futures-task)) = 0.3.26
+Provides: bundled(crate(futures-util)) = 0.3.26
+Provides: bundled(crate(fxhash)) = 0.2.1
+Provides: bundled(crate(gecko_logger)) = 0.1.0
+Provides: bundled(crate(gecko-profiler)) = 0.1.0
+Provides: bundled(crate(geckoservo)) = 0.0.1
+Provides: bundled(crate(generic-array)) = 0.14.6
+Provides: bundled(crate(getrandom)) = 0.2.9
+Provides: bundled(crate(gkrust)) = 0.1.0
+Provides: bundled(crate(gkrust-shared)) = 0.1.0
+Provides: bundled(crate(gkrust_utils)) = 0.1.0
+Provides: bundled(crate(gleam)) = 0.15.0
+Provides: bundled(crate(glean)) = 52.7.0
+Provides: bundled(crate(glean-core)) = 52.7.0
+Provides: bundled(crate(gl_generator)) = 0.14.0
+Provides: bundled(crate(glob)) = 0.3.1
+Provides: bundled(crate(glsl)) = 6.0.2
+Provides: bundled(crate(glslopt)) = 0.1.9
+Provides: bundled(crate(glsl-to-cxx)) = 0.1.0
+Provides: bundled(crate(goblin)) = 0.6.0
+Provides: bundled(crate(golden_gate)) = 0.1.0
+Provides: bundled(crate(gpu-alloc)) = 0.5.3
+Provides: bundled(crate(gpu-alloc-types)) = 0.2.0
+Provides: bundled(crate(gpu-descriptor)) = 0.2.3
+Provides: bundled(crate(gpu-descriptor-types)) = 0.1.1
+Provides: bundled(crate(half)) = 1.8.2
+Provides: bundled(crate(hashbrown)) = 0.12.3
+Provides: bundled(crate(hashlink)) = 0.8.1
+Provides: bundled(crate(heck)) = 0.4.1
+Provides: bundled(crate(hex)) = 0.4.3
+Provides: bundled(crate(hexf-parse)) = 0.2.1
+Provides: bundled(crate(http_sfv)) = 0.1.0
+Provides: bundled(crate(id-arena)) = 2.2.1
+Provides: bundled(crate(ident_case)) = 1.0.1
+Provides: bundled(crate(idna)) = 0.2.3
+Provides: bundled(crate(indexmap)) = 1.9.2
+Provides: bundled(crate(inherent)) = 1.0.4
+Provides: bundled(crate(instant)) = 0.1.12
+Provides: bundled(crate(interrupt-support)) = 0.1.0
+Provides: bundled(crate(intl-memoizer)) = 0.5.1
+Provides: bundled(crate(intl_pluralrules)) = 7.0.2
+Provides: bundled(crate(iovec)) = 0.1.4
+Provides: bundled(crate(ipcclientcerts-static)) = 0.1.0
+Provides: bundled(crate(itertools)) = 0.10.5
+Provides: bundled(crate(itoa)) = 1.0.5
+Provides: bundled(crate(jobserver)) = 0.1.25
+Provides: bundled(crate(jog)) = 0.1.0
+Provides: bundled(crate(jsrust)) = 0.1.0
+Provides: bundled(crate(jsrust_shared)) = 0.1.0
+Provides: bundled(crate(khronos_api)) = 3.1.0
+Provides: bundled(crate(kvstore)) = 0.1.0
+Provides: bundled(crate(l10nregistry)) = 0.3.0
+Provides: bundled(crate(l10nregistry-ffi)) = 0.1.0
+Provides: bundled(crate(lazycell)) = 1.3.0
+Provides: bundled(crate(lazy_static)) = 1.4.0
+Provides: bundled(crate(leb128)) = 0.2.5
+Provides: bundled(crate(libc)) = 0.2.139
+Provides: bundled(crate(libdbus-sys)) = 0.2.2
+Provides: bundled(crate(libloading)) = 0.7.4
+Provides: bundled(crate(libsqlite3-sys)) = 0.25.2
+Provides: bundled(crate(libudev)) = 0.2.0
+Provides: bundled(crate(libudev-sys)) = 0.1.3
+Provides: bundled(crate(lmdb-rkv)) = 0.14.0
+Provides: bundled(crate(lmdb-rkv-sys)) = 0.11.2
+Provides: bundled(crate(localization-ffi)) = 0.1.0
+Provides: bundled(crate(lock_api)) = 0.4.9
+Provides: bundled(crate(log)) = 0.4.17
+Provides: bundled(crate(malloc_size_of)) = 0.0.1
+Provides: bundled(crate(malloc_size_of_derive)) = 0.1.2
+Provides: bundled(crate(mapped_hyph)) = 0.4.3
+Provides: bundled(crate(matches)) = 0.1.10
+Provides: bundled(crate(md-5)) = 0.10.5
+Provides: bundled(crate(mdns_service)) = 0.1.1
+Provides: bundled(crate(memalloc)) = 0.1.0
+Provides: bundled(crate(memchr)) = 2.5.0
+Provides: bundled(crate(memmap2)) = 0.5.9
+Provides: bundled(crate(memoffset)) = 0.8.0
+Provides: bundled(crate(midir)) = 0.7.0
+Provides: bundled(crate(midir_impl)) = 0.1.0
+Provides: bundled(crate(mime)) = 0.3.16
+Provides: bundled(crate(mime_guess)) = 2.0.4
+Provides: bundled(crate(mime-guess-ffi)) = 0.1.0
+Provides: bundled(crate(minimal-lexical)) = 0.2.1
+Provides: bundled(crate(miniz_oxide)) = 0.6.2
+Provides: bundled(crate(mio)) = 0.8.0
+Provides: bundled(crate(moz_asserts)) = 0.1.0
+Provides: bundled(crate(mozbuild)) = 0.1.0
+Provides: bundled(crate(moz_cbor)) = 0.1.2
+Provides: bundled(crate(mozglue-static)) = 0.1.0
+Provides: bundled(crate(mozilla-central-workspace-hack)) = 0.1.0
+Provides: bundled(crate(moz_task)) = 0.1.0
+Provides: bundled(crate(mozurl)) = 0.0.1
+Provides: bundled(crate(mp4parse)) = 0.17.0
+Provides: bundled(crate(mp4parse_capi)) = 0.17.0
+Provides: bundled(crate(murmurhash3)) = 0.0.5
+Provides: bundled(crate(naga)) = 0.12.0
+Provides: bundled(crate(neqo-common)) = 0.6.4
+Provides: bundled(crate(neqo-crypto)) = 0.6.4
+Provides: bundled(crate(neqo_glue)) = 0.1.0
+Provides: bundled(crate(neqo-http3)) = 0.6.4
+Provides: bundled(crate(neqo-qpack)) = 0.6.4
+Provides: bundled(crate(neqo-transport)) = 0.6.4
+Provides: bundled(crate(netwerk_helper)) = 0.0.1
+Provides: bundled(crate(new_debug_unreachable)) = 1.0.4
+Provides: bundled(crate(nix)) = 0.24.99
+Provides: bundled(crate(nix)) = 0.26.2
+Provides: bundled(crate(nom)) = 7.1.3
+Provides: bundled(crate(nserror)) = 0.1.0
+Provides: bundled(crate(nss_build_common)) = 0.1.0
+Provides: bundled(crate(nss-gk-api)) = 0.2.1
+Provides: bundled(crate(nsstring)) = 0.1.0
+Provides: bundled(crate(num_cpus)) = 1.15.0
+Provides: bundled(crate(num-derive)) = 0.3.3
+Provides: bundled(crate(num-integer)) = 0.1.45
+Provides: bundled(crate(num-traits)) = 0.2.15
+Provides: bundled(crate(object)) = 0.30.3
+Provides: bundled(crate(oblivious_http)) = 0.1.0
+Provides: bundled(crate(ohttp)) = 0.3.1
+Provides: bundled(crate(once_cell)) = 1.17.1
+Provides: bundled(crate(ordered-float)) = 3.4.0
+Provides: bundled(crate(origin-trials-ffi)) = 0.1.0
+Provides: bundled(crate(origin-trial-token)) = 0.1.1
+Provides: bundled(crate(owning_ref)) = 0.4.1
+Provides: bundled(crate(parking_lot)) = 0.11.2
+Provides: bundled(crate(parking_lot)) = 0.12.999
+Provides: bundled(crate(parking_lot_core)) = 0.8.6
+Provides: bundled(crate(paste)) = 1.0.11
+Provides: bundled(crate(peeking_take_while)) = 0.1.2
+Provides: bundled(crate(peek-poke)) = 0.3.0
+Provides: bundled(crate(peek-poke-derive)) = 0.3.0
+Provides: bundled(crate(percent-encoding)) = 2.2.0
+Provides: bundled(crate(phf)) = 0.10.1
+Provides: bundled(crate(phf_codegen)) = 0.10.0
+Provides: bundled(crate(phf_generator)) = 0.10.0
+Provides: bundled(crate(phf_macros)) = 0.10.0
+Provides: bundled(crate(phf_shared)) = 0.10.0
+Provides: bundled(crate(pin-project-lite)) = 0.2.9
+Provides: bundled(crate(pin-utils)) = 0.1.0
+Provides: bundled(crate(pkcs11-bindings)) = 0.1.5
+Provides: bundled(crate(pkg-config)) = 0.3.26
+Provides: bundled(crate(plain)) = 0.2.3
+Provides: bundled(crate(plane-split)) = 0.18.0
+Provides: bundled(crate(ppv-lite86)) = 0.2.17
+Provides: bundled(crate(precomputed-hash)) = 0.1.1
+Provides: bundled(crate(prefs_parser)) = 0.0.1
+Provides: bundled(crate(prio)) = 0.9.1
+Provides: bundled(crate(processtools)) = 0.1.0
+Provides: bundled(crate(proc-macro2)) = 1.0.51
+Provides: bundled(crate(proc-macro-hack)) = 0.5.20+deprecated
+Provides: bundled(crate(profiler_helper)) = 0.1.0
+Provides: bundled(crate(profiler-macros)) = 0.1.0
+Provides: bundled(crate(profiling)) = 1.0.7
+Provides: bundled(crate(prost)) = 0.8.0
+Provides: bundled(crate(prost-derive)) = 0.8.0
+Provides: bundled(crate(pulse)) = 0.3.0
+Provides: bundled(crate(pulse-ffi)) = 0.1.0
+Provides: bundled(crate(qcms)) = 0.2.0
+Provides: bundled(crate(qlog)) = 0.4.0
+Provides: bundled(crate(quick-error)) = 1.2.3
+Provides: bundled(crate(quote)) = 1.0.23
+Provides: bundled(crate(rand)) = 0.8.5
+Provides: bundled(crate(rand_chacha)) = 0.3.1
+Provides: bundled(crate(rand_core)) = 0.6.4
+Provides: bundled(crate(raw-window-handle)) = 0.5.0
+Provides: bundled(crate(rayon)) = 1.6.1
+Provides: bundled(crate(rayon-core)) = 1.10.2
+Provides: bundled(crate(regex)) = 1.7.1
+Provides: bundled(crate(regex-syntax)) = 0.6.28
+Provides: bundled(crate(remove_dir_all)) = 0.5.3
+Provides: bundled(crate(replace_with)) = 0.1.7
+Provides: bundled(crate(ringbuf)) = 0.2.8
+Provides: bundled(crate(rkv)) = 0.18.4
+Provides: bundled(crate(ron)) = 0.8.0
+Provides: bundled(crate(rsclientcerts)) = 0.1.0
+Provides: bundled(crate(rsdparsa_capi)) = 0.1.0
+Provides: bundled(crate(runloop)) = 0.1.0
+Provides: bundled(crate(rure)) = 0.2.2
+Provides: bundled(crate(rusqlite)) = 0.28.0
+Provides: bundled(crate(rust_cascade)) = 1.5.0
+Provides: bundled(crate(rustc-demangle)) = 0.1.21
+Provides: bundled(crate(rustc-hash)) = 1.1.0
+Provides: bundled(crate(rustc_version)) = 0.4.0
+Provides: bundled(crate(rust_decimal)) = 1.28.1
+Provides: bundled(crate(ryu)) = 1.0.12
+Provides: bundled(crate(same-file)) = 1.0.6
+Provides: bundled(crate(scopeguard)) = 1.1.0
+Provides: bundled(crate(scroll)) = 0.11.0
+Provides: bundled(crate(scroll_derive)) = 0.11.0
+Provides: bundled(crate(selectors)) = 0.22.0
+Provides: bundled(crate(self_cell)) = 0.10.2
+Provides: bundled(crate(semver)) = 1.0.16
+Provides: bundled(crate(serde)) = 1.0.152
+Provides: bundled(crate(serde_bytes)) = 0.11.9
+Provides: bundled(crate(serde_cbor)) = 0.11.2
+Provides: bundled(crate(serde_derive)) = 1.0.152
+Provides: bundled(crate(serde_json)) = 1.0.93
+Provides: bundled(crate(serde_with)) = 1.14.0
+Provides: bundled(crate(serde_with_macros)) = 1.5.2
+Provides: bundled(crate(servo_arc)) = 0.1.1
+Provides: bundled(crate(sfv)) = 0.9.3
+Provides: bundled(crate(sha1)) = 0.10.5
+Provides: bundled(crate(sha2)) = 0.10.6
+Provides: bundled(crate(shlex)) = 1.1.0
+Provides: bundled(crate(siphasher)) = 0.3.10
+Provides: bundled(crate(slab)) = 0.4.8
+Provides: bundled(crate(smallbitvec)) = 2.5.1
+Provides: bundled(crate(smallvec)) = 1.10.0
+Provides: bundled(crate(socket2)) = 0.4.7
+Provides: bundled(crate(spirv)) = 0.2.0+1.5.4
+Provides: bundled(crate(sql-support)) = 0.1.0
+Provides: bundled(crate(stable_deref_trait)) = 1.2.0
+Provides: bundled(crate(static_assertions)) = 1.1.0
+Provides: bundled(crate(static_prefs)) = 0.1.0
+Provides: bundled(crate(storage)) = 0.1.0
+Provides: bundled(crate(storage_variant)) = 0.1.0
+Provides: bundled(crate(strsim)) = 0.10.0
+Provides: bundled(crate(style)) = 0.0.1
+Provides: bundled(crate(style_derive)) = 0.0.1
+Provides: bundled(crate(style_traits)) = 0.0.1
+Provides: bundled(crate(svg_fmt)) = 0.4.1
+Provides: bundled(crate(swgl)) = 0.1.0
+Provides: bundled(crate(syn)) = 1.0.107
+Provides: bundled(crate(sync15)) = 0.1.0
+Provides: bundled(crate(sync-guid)) = 0.1.0
+Provides: bundled(crate(synstructure)) = 0.12.6
+Provides: bundled(crate(tabs)) = 0.1.0
+Provides: bundled(crate(tempfile)) = 3.3.0
+Provides: bundled(crate(termcolor)) = 1.2.0
+Provides: bundled(crate(thin-vec)) = 0.2.12
+Provides: bundled(crate(thiserror)) = 1.0.38
+Provides: bundled(crate(thiserror-impl)) = 1.0.38
+Provides: bundled(crate(threadbound)) = 0.1.5
+Provides: bundled(crate(time)) = 0.1.45
+Provides: bundled(crate(tinystr)) = 0.7.1
+Provides: bundled(crate(tinyvec)) = 1.999.999
+Provides: bundled(crate(toml)) = 0.5.11
+Provides: bundled(crate(topological-sort)) = 0.1.0
+Provides: bundled(crate(to_shmem)) = 0.0.1
+Provides: bundled(crate(to_shmem_derive)) = 0.0.1
+Provides: bundled(crate(tracy-rs)) = 0.1.2
+Provides: bundled(crate(typed-arena-nomut)) = 0.1.0
+Provides: bundled(crate(type-map)) = 0.4.0
+Provides: bundled(crate(typenum)) = 1.16.0
+Provides: bundled(crate(uluru)) = 3.0.0
+Provides: bundled(crate(unicase)) = 2.6.0
+Provides: bundled(crate(unic-langid)) = 0.9.1
+Provides: bundled(crate(unic-langid-ffi)) = 0.1.0
+Provides: bundled(crate(unic-langid-impl)) = 0.9.1
+Provides: bundled(crate(unicode-bidi)) = 0.3.8
+Provides: bundled(crate(unicode-ident)) = 1.0.6
+Provides: bundled(crate(unicode-normalization)) = 0.1.22
+Provides: bundled(crate(unicode-segmentation)) = 1.10.0
+Provides: bundled(crate(unicode-width)) = 0.1.10
+Provides: bundled(crate(unicode-xid)) = 0.2.4
+Provides: bundled(crate(uniffi)) = 0.23.0
+Provides: bundled(crate(uniffi_bindgen)) = 0.23.0
+Provides: bundled(crate(uniffi_build)) = 0.23.0
+Provides: bundled(crate(uniffi_checksum_derive)) = 0.23.0
+Provides: bundled(crate(uniffi_core)) = 0.23.0
+Provides: bundled(crate(uniffi_macros)) = 0.23.0
+Provides: bundled(crate(uniffi_meta)) = 0.23.0
+Provides: bundled(crate(uniffi_testing)) = 0.23.0
+Provides: bundled(crate(url)) = 2.1.0
+Provides: bundled(crate(uuid)) = 1.3.0
+Provides: bundled(crate(vcpkg)) = 0.2.999
+Provides: bundled(crate(version_check)) = 0.9.4
+Provides: bundled(crate(viaduct)) = 0.1.0
+Provides: bundled(crate(void)) = 1.0.2
+Provides: bundled(crate(walkdir)) = 2.3.2
+Provides: bundled(crate(wasm-encoder)) = 0.25.0
+Provides: bundled(crate(wast)) = 56.0.0
+Provides: bundled(crate(webext-storage)) = 0.1.0
+Provides: bundled(crate(webext_storage_bridge)) = 0.1.0
+Provides: bundled(crate(webrender)) = 0.62.0
+Provides: bundled(crate(webrender_api)) = 0.62.0
+Provides: bundled(crate(webrender_bindings)) = 0.1.0
+Provides: bundled(crate(webrender_build)) = 0.0.2
+Provides: bundled(crate(webrtc-sdp)) = 0.3.10
+Provides: bundled(crate(weedle2)) = 4.0.0
+Provides: bundled(crate(wgpu_bindings)) = 0.1.0
+Provides: bundled(crate(wgpu-core)) = 0.16.0
+Provides: bundled(crate(wgpu-hal)) = 0.16.0
+Provides: bundled(crate(wgpu-types)) = 0.16.0
+Provides: bundled(crate(whatsys)) = 0.3.1
+Provides: bundled(crate(wpf-gpu-raster)) = 0.1.0
+Provides: bundled(crate(wr_glyph_rasterizer)) = 0.1.0
+Provides: bundled(crate(wr_malloc_size_of)) = 0.0.2
+Provides: bundled(crate(xmldecl)) = 0.2.0
+Provides: bundled(crate(xml-rs)) = 0.8.4
+Provides: bundled(crate(xpcom)) = 0.1.0
+Provides: bundled(crate(xpcom_macros)) = 0.1.0
+Provides: bundled(crate(zeitstempel)) = 0.1.1
 
 %description
 Mozilla Firefox is an open-source web browser, designed for standards
@@ -641,98 +972,70 @@ to run Firefox explicitly on X11.
 
 %prep
 echo "Build environment"
+echo "--------------------------------------------"
 echo "dist                  %{?dist}"
-echo "RHEL 8 minor version: %{?rhel8_minor_version}"
-echo "RHEL 9 minor version: %{?rhel9_minor_version}"
-echo "use_bundled_ffi       %{?use_bundled_ffi}"
+echo "RHEL 8 minor version: %{?rhel_minor_version}"
 echo "bundle_nss            %{?bundle_nss}"
 echo "system_nss            %{?system_nss}"
-echo "use_rustts            %{?use_rustts}"
+echo "use_rust_ts           %{?use_rust_ts}"
+echo "use_dts               %{?use_dts}"
+echo "use_nodejs_scl        %{?use_nodejs_scl}"
+echo "use_llvm_ts           %{?use_llvm_ts}"
+echo "use_python3_scl       %{?use_python3_scl}"
+echo "--------------------------------------------"
+%setup -q -n %{name}-%{version}
 
-%setup -q -n %{tarballdir}
-
-# Build patches, can't change backup suffix from default because during build
-# there is a compare of config and js/config directories and .orig suffix is
-# ignored during this compare.
-
-%ifarch s390
-%patch25 -p1 -b .rhbz-1219542-s390
-%endif
-%patch40 -p1 -b .aarch64-skia
-%if 0%{?disable_elfhack}
-%patch41 -p1 -b .disable-elfhack
-%endif
-%patch3  -p1 -b .arm
-%patch44 -p1 -b .build-arm-libopus
-%patch47 -p1 -b .fedora-shebang
-%patch49 -p1 -b .build-arm-libaom
-%patch53 -p1 -b .firefox-gcc-build
-%patch54 -p1 -b .1669639
-%patch71 -p1 -b .0001-GLIBCXX-fix-for-GCC-12
-%patch72 -p1 -b .build-remove-dav1d-from-wayland-dep
-
-%patch75 -p1 -b .build-big-endian-errors
-%patch76 -p1 -b .firefox-nss-version
-#ppc64le build failure because of webrtc
-%patch77 -p1 -b .mozilla-1775202
-
-%patch73 -p1 -b .build-ascii-decode-fail-rhel7
-%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel8_minor_version} >= 9)
-# Also c8s/rhel-8.9.0 has only node 10.24.0, this is build-only.
-%patch78 -p1 -b .build-rhel7-lower-node-min-version
-%endif
-
-# Test patches
-%patch102 -p1 -b .firefox-tests-xpcshell-freeze
-
-# Fedora patches
-%patch215 -p1 -b .addons
-%patch219 -p1 -b .rhbz-1173156
-%patch224 -p1 -b .1170092
-#ARM run-time patch
-%ifarch aarch64
-%patch226 -p1 -b .1354671
-%endif
-%patch229 -p1 -b .firefox-nss-addon-hack
-%patch230 -p1 -b .D110204-fscreen.diff
-%patch231 -p1 -b .webrtc-nss-fix
-%patch232 -p1 -b .libwebrtc-screen-cast-sync
-
-%patch415 -p1 -b .1670333
-%patch416 -p1 -b .mozilla-bmo1005535
-%patch417 -p1 -b .mozilla-bmo1504834-part1
-%patch418 -p1 -b .mozilla-bmo1504834-part3
-%patch419 -p1 -b .mozilla-bmo849632
-%patch420 -p1 -b .mozilla-bmo998749
-%patch421 -p1 -b .mozilla-s390x-skia-gradient
-%patch422 -p1 -b .one_swizzle_to_rule_them_all
-%patch423 -p1 -b .svg-rendering
-%patch424 -p1 -b .D158770.diff
-%patch425 -p1 -b .mozilla-1833330
-
-# PGO patches
-%if %{build_with_pgo}
-%if !%{build_with_clang}
-%patch600 -p1 -b .pgo
-%patch602 -p1 -b .1516803
-%endif
-%endif
-
+# ---- RHEL specific patches ---
+# -- Downstream only --
+%patch -P1 -p1 -b .disable-elfhack
+%patch -P2 -p1 -b .firefox-gcc-build
+%patch -P3 -p1 -b .build-big-endian-errors
 %if 0%{?rhel} == 7
+%patch -P5 -p1 -b .build-rhel7-lower-node-min-version
+  %ifarch ppc64
+  # abiv2 version not available in RHEL7 ppc
+  # TODO most likely not needed with system nss
+%patch -P6 -p1 -b .ppc64-abiv2
+  %endif
   %ifarch %{ix86}
-# -F dwarf not available in RHEL7's nasm
-%patch1008 -p1 -b .build-rhel7-nasm-dwarf
+  # -F dwarf not available in RHEL7's nasm
+%patch -P7 -p1 -b .build-rhel7-nasm-dwarf
   %endif
 %endif
+%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel_minor_version} <= 2)
+%patch -P8 -p1 -b .disable-pipewire
+%endif
+%patch -P9 -p1 -b .rhbz-2131158-webrtc-nss-fix
 
+# -- Upstreamed patches --
+%patch -P51 -p1 -b .mozilla-bmo1170092
 
+# -- Submitted upstream, not merged --
+%patch -P101 -p1 -b .mozilla-bmo1636168-fscreen
+%patch -P102 -p1 -b .mozilla-bmo1670333
+%patch -P103 -p1 -b .mozilla-bmo1504834-part1
+%patch -P104 -p1 -b .mozilla-bmo1504834-part3
+%patch -P105 -p1 -b .mozilla-bmo849632
+%patch -P106 -p1 -b .mozilla-bmo998749
+%patch -P107 -p1 -b .mozilla-bmo1716707-swizzle
+%patch -P108 -p1 -b .mozilla-bmo1716707-svg
+%patch -P109 -p1 -b .mozilla-bmo1789216-disable-av1
+
+# ---- Fedora specific patches ----
+%patch -P151 -p1 -b .addons
+%patch -P152 -p1 -b .rhbz-1173156
+%patch -P153 -p1 -b .fedora-shebang
+%patch -P154 -p1 -b .addons-nss-hack
+# ARM run-time patch
+%ifarch aarch64
+%patch -P155 -p1 -b .rhbz-1354671
+%endif
+
+# ---- Test patches ----
+%patch -P201 -p1 -b .firefox-tests-xpcshell-freeze
 
 %{__rm} -f .mozconfig
 %{__cp} %{SOURCE10} .mozconfig
-echo "ac_add_options --enable-default-toolkit=cairo-gtk3-wayland" >> .mozconfig
-%if %{official_branding}
-echo "ac_add_options --enable-official-branding" >> .mozconfig
-%endif
 %{__cp} %{SOURCE24} mozilla-api-key
 %{__cp} %{SOURCE27} google-api-key
 %{__cp} %{SOURCE35} google-loc-api-key
@@ -746,14 +1049,6 @@ echo "ac_add_options --with-system-nss" >> .mozconfig
 %else
 echo "ac_add_options --without-system-nspr" >> .mozconfig
 echo "ac_add_options --without-system-nss" >> .mozconfig
-%endif
-
-%if %{?system_ffi}
-echo "ac_add_options --enable-system-ffi" >> .mozconfig
-%endif
-
-%ifarch %{arm}
-echo "ac_add_options --disable-elf-hack" >> .mozconfig
 %endif
 
 %if %{?debug_build}
@@ -786,39 +1081,29 @@ echo "ac_add_options --enable-tests" >> .mozconfig
 echo "ac_add_options --disable-tests" >> .mozconfig
 %endif
 
-%if !%{?system_jpeg}
-echo "ac_add_options --without-system-jpeg" >> .mozconfig
-%else
-echo "ac_add_options --with-system-jpeg" >> .mozconfig
-%endif
-
 %if %{?system_libvpx}
 echo "ac_add_options --with-system-libvpx" >> .mozconfig
 %else
 echo "ac_add_options --without-system-libvpx" >> .mozconfig
 %endif
 
-%ifarch s390 s390x
+%ifarch s390x
 echo "ac_add_options --disable-jit" >> .mozconfig
 %endif
 
-%if %{build_with_asan}
-echo "ac_add_options --enable-address-sanitizer" >> .mozconfig
-echo "ac_add_options --disable-jemalloc" >> .mozconfig
+%ifarch ppc64 ppc64le
+echo "ac_add_options --disable-webrtc" >> .mozconfig
+echo "ac_add_options --disable-lto" >> .mozconfig
 %endif
-
-%if !%{enable_mozilla_crashreporter}
-echo "ac_add_options --disable-crashreporter" >> .mozconfig
-%endif
+echo "ac_add_options --disable-lto" >> .mozconfig
 
 # AV1 requires newer nasm that was rebased in 8.4
-%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel8_minor_version} < 4)
+%if 0%{?rhel} == 7 || (0%{?rhel} == 8 && %{rhel_minor_version} < 4)
 echo "ac_add_options --disable-av1" >> .mozconfig
 %endif
 
 # api keys full path
 echo "ac_add_options --with-mozilla-api-keyfile=`pwd`/mozilla-api-key" >> .mozconfig
-# It seems that the api key we have is for the safe browsing only
 echo "ac_add_options --with-google-location-service-api-keyfile=`pwd`/google-loc-api-key" >> .mozconfig
 echo "ac_add_options --with-google-safebrowsing-api-keyfile=`pwd`/google-api-key" >> .mozconfig
 
@@ -833,8 +1118,10 @@ chmod a-x third_party/rust/ash/src/extensions/nv/*.rs
 #---------------------------------------------------------------------
 
 %build
+# TODO: causes SIGSEGV on the webrender compilation, we might remove it with newer rust version
 # Disable LTO to work around rhbz#1883904
 %define _lto_cflags %{nil}
+
 export PATH="%{_buildrootdir}/bin:$PATH"
 # Cleanup buildroot for existing rpms from bundled nss/nspr and other packages
 rm -rf %{_buildrootdir}/*
@@ -858,9 +1145,9 @@ function install_rpms_to_current_dir() {
          rpm2cpio "$package" | cpio -idu
      done
 }
+
 %if 0%{?bundle_nss}
   rpm -ivh %{SOURCE402}
-  #rpmbuild --nodeps --define '_prefix %{bundled_install_path}' --without=tests -ba %{_specdir}/nspr.spec
   rpmbuild --nodeps --define '_prefix %{bundled_install_path}' --without=tests -ba %{_specdir}/nspr.spec
   pushd %{_buildrootdir}
   install_rpms_to_current_dir nspr-4*.rpm
@@ -882,7 +1169,11 @@ function install_rpms_to_current_dir() {
   export PATH=%{_buildrootdir}/%{bundled_install_path}/bin:$PATH
   echo $PKG_CONFIG_PATH
 
+%if 0%{?rhel} == 8
   rpm -ivh %{SOURCE403}
+%else
+  rpm -ivh %{SOURCE404}
+%endif
   rpmbuild --nodeps --define '_prefix %{bundled_install_path}' --without=tests -ba %{_specdir}/nss.spec
   pushd %{_buildrootdir}
   #cleanup
@@ -906,23 +1197,27 @@ function install_rpms_to_current_dir() {
   find %{_buildrootdir}
 %endif
 
+# Enable toolsets
 set +e
-%if 0%{?rhel} == 8 && %{rhel8_minor_version} < 6
-%ifarch aarch64
+%if 0%{?rhel} == 8 && %{rhel_minor_version} < 6
+  %ifarch aarch64
 source scl_source enable gcc-toolset-12
-%endif
+  %endif
 %endif
 %if 0%{?use_dts}
 source scl_source enable devtoolset-%{dts_version}
 %endif
-%if 0%{?use_rustts}
+%if 0%{?use_rust_ts}
 source scl_source enable rust-toolset-%{rust_version}
 %endif
-%if 0%{?use_nodejsts}
+%if 0%{?use_nodejs_scl}
 source scl_source enable rh-nodejs10
 %endif
-%if 0%{?use_llvmts}
+%if 0%{?use_llvm_ts}
 source scl_source enable llvm-toolset-%{llvm_version}
+%endif
+%if 0%{?use_python3_scl}
+source scl_source enable rh-python38
 %endif
 
 set -e
@@ -933,7 +1228,8 @@ which g++
 which ld
 which nasm
 which node
-%if 0%{?use_bundled_cbindgen}
+which python3
+# Bundled cbindgen
 mkdir -p my_rust_vendor
 cd my_rust_vendor
 %{__tar} xf %{SOURCE2}
@@ -953,7 +1249,8 @@ EOL
 env CARGO_HOME=.cargo cargo install cbindgen
 export PATH=`pwd`/.cargo/bin:$PATH
 cd -
-%endif
+
+# end of Bundled cbindgen
 
 mkdir %{_buildrootdir}/bin || :
 cp %{SOURCE32} %{_buildrootdir}/bin || :
@@ -974,51 +1271,33 @@ MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -Wformat-security -Wformat -Werror=format-security
 # Workaround for mozbz#1531309
 MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-Werror=format-security//')
 %endif
+
 %if 0%{?fedora} > 30
 MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -fpermissive"
 %endif
-%if %{?hardened_build}
+
 MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -fPIC -Wl,-z,relro -Wl,-z,now"
-%endif
 %if %{?debug_build}
 MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-O2//')
 %endif
-%ifarch s390
-MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g1/')
-# If MOZ_DEBUG_FLAGS is empty, firefox's build will default it to "-g" which
-# overrides the -g1 from line above and breaks building on s390/arm
-# (OOM when linking, rhbz#1238225)
-export MOZ_DEBUG_FLAGS=" "
-%endif
-%ifarch %{arm} %{ix86}
+
+%ifarch %{ix86}
 MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | %{__sed} -e 's/-g/-g0/')
 export MOZ_DEBUG_FLAGS=" "
 %endif
-%if !%{build_with_clang}
-%ifarch s390x ppc aarch64 %{ix86}
+
+%ifarch s390x aarch64 %{ix86}
 MOZ_LINK_FLAGS="-Wl,--no-keep-memory -Wl,--reduce-memory-overheads"
 %endif
-%ifarch %{arm}
-MOZ_LINK_FLAGS="-Wl,--no-keep-memory -Wl,--strip-debug"
-echo "ac_add_options --enable-linker=gold" >> .mozconfig
-%endif
-%endif
+
 %if 0%{?flatpak}
 # Make sure the linker can find libraries in /app/lib64 as we don't use
 # __global_ldflags that normally sets this.
 MOZ_LINK_FLAGS="$MOZ_LINK_FLAGS -L%{_libdir}"
 %endif
-%ifarch %{arm} %{ix86} %{s390x}
+%ifarch %{ix86} %{s390x}
 export RUSTFLAGS="-Cdebuginfo=0"
 echo 'export RUSTFLAGS="-Cdebuginfo=0"' >> .mozconfig
-%endif
-#%ifarch aarch64
-#export RUSTFLAGS="-Cdebuginfo=0 -Clinker=/opt/rh/gcc-toolset-12/root/usr/bin/gcc"
-#echo 'export RUSTFLAGS="-Cdebuginfo=0 -Clinker=/opt/rh/gcc-toolset-12/root/usr/bin/gcc"' >> .mozconfig
-#%endif
-%if %{build_with_asan}
-MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -fsanitize=address -Dxmalloc=myxmalloc"
-MOZ_LINK_FLAGS="$MOZ_LINK_FLAGS -fsanitize=address -ldl"
 %endif
 
 %if 0%{?bundle_nss}
@@ -1034,30 +1313,16 @@ MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -DNSS_PKCS11_3_0_STRICT"
 echo "export CFLAGS=\"$MOZ_OPT_FLAGS\"" >> .mozconfig
 echo "export CXXFLAGS=\"$MOZ_OPT_FLAGS\"" >> .mozconfig
 echo "export LDFLAGS=\"$MOZ_LINK_FLAGS\"" >> .mozconfig
-
-%if %{build_with_clang}
-echo "export LLVM_PROFDATA=\"llvm-profdata\"" >> .mozconfig
-echo "export AR=\"llvm-ar\"" >> .mozconfig
-echo "export NM=\"llvm-nm\"" >> .mozconfig
-echo "export RANLIB=\"llvm-ranlib\"" >> .mozconfig
-echo "ac_add_options --enable-linker=lld" >> .mozconfig
-%else
 echo "export CC=gcc" >> .mozconfig
 echo "export CXX=g++" >> .mozconfig
 echo "export AR=\"gcc-ar\"" >> .mozconfig
 echo "export NM=\"gcc-nm\"" >> .mozconfig
 echo "export RANLIB=\"gcc-ranlib\"" >> .mozconfig
-%endif
-%if 0%{?build_with_pgo}
-echo "ac_add_options MOZ_PGO=1" >> .mozconfig
-# PGO build doesn't work with ccache
-export CCACHE_DISABLE=1
-%endif
 
 MOZ_SMP_FLAGS=-j1
 # On x86_64 architectures, Mozilla can build up to 4 jobs at once in parallel,
 # however builds tend to fail on other arches when building in parallel.
-#%ifarch %{ix86} s390x %{arm} aarch64 ppc64le
+#%ifarch %{ix86} s390x aarch64 ppc64le
 #[ -z "$RPM_BUILD_NCPUS" ] && \
 #     RPM_BUILD_NCPUS="`/usr/bin/getconf _NPROCESSORS_ONLN`"
 #[ "$RPM_BUILD_NCPUS" -ge 2 ] && MOZ_SMP_FLAGS=-j2
@@ -1074,12 +1339,16 @@ MOZ_SMP_FLAGS=-j1
 echo "mk_add_options MOZ_MAKE_FLAGS=\"$MOZ_SMP_FLAGS\"" >> .mozconfig
 echo "mk_add_options MOZ_SERVICES_SYNC=1" >> .mozconfig
 echo "export STRIP=/bin/true" >> .mozconfig
-#export MACH_USE_SYSTEM_PYTHON=1
 
 %if %{launch_wayland_compositor}
-cp %{SOURCE45} .
-. ./run-wayland-compositor
+cp %{SOURCE36} .
+. ./testing.sh run_wayland_compositor
 %endif
+
+# We could use %%include, but in %%files, %%post and other sections, but in these
+# sections it could lead to syntax errors about unclosed %%if. Work around it by
+# using the following macro
+%define include_file() %{expand:%(cat '%1')}
 
 %if 0%{?bundle_nss}
   echo "Setting nss flags"
@@ -1089,20 +1358,11 @@ cp %{SOURCE45} .
   echo $PKG_CONFIG_PATH
 %endif
 
-%if %{build_with_pgo}
-%if 0%{?test_on_wayland}
-env | grep "WAYLAND"
-MOZ_ENABLE_WAYLAND=1 ./mach build -v 2>&1 || exit 1
-%else
-xvfb-run ./mach build -v 2>&1 || exit 1
-%endif
-%else
 ./mach build -v 2>&1 || exit 1
-%endif
 
 #---------------------------------------------------------------------
 %install
-export MACH_USE_SYSTEM_PYTHON=1
+export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
 function install_rpms_to_current_dir() {
     PACKAGE_RPM=$(eval echo $1)
     PACKAGE_DIR=%{_rpmdir}
@@ -1125,7 +1385,6 @@ function install_rpms_to_current_dir() {
 
 %if 0%{?bundle_nss}
   pushd %{buildroot}
-  #install_rpms_to_current_dir nss-*.rpm
   install_rpms_to_current_dir nspr-4*.rpm
   install_rpms_to_current_dir nss-3*.rpm
   install_rpms_to_current_dir nss-softokn-3*.rpm
@@ -1133,11 +1392,8 @@ function install_rpms_to_current_dir() {
   install_rpms_to_current_dir nss-util-3*.rpm
 
   # cleanup unecessary nss files
-  #rm -rf %{_buildrootdir}/%{bundled_install_path}/bin
-  #rm -rf %{_buildrootdir}/%{bundled_install_path}/include
   rm -rf %{buildroot}/%{bundled_install_path}/lib/dracut
   rm -rf %{buildroot}/%{bundled_install_path}/%{_lib}/nss
-  #rm -rf %{_buildrootdir}/%{bundled_install_path}/%{_lib}/pkgconfig
   rm -rf %{buildroot}/%{bundled_install_path}/%{_lib}/share
   rm -rf %{buildroot}/%{bundled_install_path}/share
   rm -rf %{buildroot}/etc/pki
@@ -1148,32 +1404,33 @@ function install_rpms_to_current_dir() {
 
 # run Firefox test suite
 %if %{launch_wayland_compositor}
-cp %{SOURCE45} .
-. ./run-wayland-compositor
+cp %{SOURCE36} .
+. ./testing.sh run_wayland_compositor
 %endif
 
 %if 0%{?run_firefox_tests}
-mkdir -p objdir/_virtualenvs/init_py3
-%{__cat} > objdir/_virtualenvs/init_py3/pip.conf << EOF
+  mkdir -p objdir/_virtualenvs/init_py3
+  %{__cat} > objdir/_virtualenvs/init_py3/pip.conf << EOF
 [global]
 find-links=`pwd`/mochitest-python
 no-index=true
 EOF
-tar xf %{SOURCE37}
-cp %{SOURCE40} %{SOURCE41} %{SOURCE42} %{SOURCE38} %{SOURCE39} %{SOURCE43} %{SOURCE44} .
-mkdir -p test_results
-%if %{?test_on_wayland}
-./run-tests-wayland || true
-%else
-./run-tests-x11 || true
-%endif
-./print_results > test_summary.txt 2>&1 || true
-./print_failures || true
+  tar xf %{SOURCE37}
+  cp %{SOURCE36} .
+  mkdir -p test_results
+  %if %{?test_on_wayland}
+    ./testing.sh run_tests_wayland || true
+  %else
+    ./testing.sh run_tests_x11 || true
+  %endif
+  ./testing.sh print_results > test_summary.txt 2>&1 || true
+  ./testing.sh print_failures || true
 %endif
 
 # set up our default bookmarks
 %if !0%{?flatpak}
-%{__cp} -p %{default_bookmarks_file} objdir/dist/bin/browser/chrome/browser/content/browser/default-bookmarks.html
+  %global default_bookmarks_file  /usr/share/bookmarks/default-bookmarks.html
+  %{__cp} -p %{default_bookmarks_file} objdir/dist/bin/browser/chrome/browser/content/browser/default-bookmarks.html
 %endif
 
 # Make sure locale works for langpacks
@@ -1304,6 +1561,7 @@ sed -i -e 's|%PREFIX%|%{_prefix}|' %{buildroot}%{mozappdir}/defaults/preferences
 %{__mkdir_p} %{buildroot}/%{_sysconfdir}/%{name}/pref
 
 # System extensions
+%global firefox_app_id  \{ec8030f7-c20a-464f-9b0e-13a3a9e97384\}
 %{__mkdir_p} %{buildroot}%{_datadir}/mozilla/extensions/%{firefox_app_id}
 %{__mkdir_p} %{buildroot}%{_libdir}/mozilla/extensions/%{firefox_app_id}
 
@@ -1340,11 +1598,6 @@ mkdir -p %{buildroot}%{_datadir}/gnome-shell/search-providers
 
 # Remove gtk2 support as flash plugin is no longer supported
 rm -rf %{buildroot}%{mozappdir}/gtk2/
-
-# Remove copied libraries to speed up build
-rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozjs.so
-rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozalloc.so
-rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libxul.so
 
 # Create a symlink to replace libnssckbi.so with p11-kit-client.so
 # instead of p11-kit-trust.so, so that Firefox can see the system
@@ -1434,13 +1687,6 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/icons/hicolor/32x32/apps/firefox.png
 %{_datadir}/icons/hicolor/48x48/apps/firefox.png
 %{_datadir}/icons/hicolor/symbolic/apps/firefox-symbolic.svg
-%if %{enable_mozilla_crashreporter}
-%{mozappdir}/crashreporter
-%{mozappdir}/crashreporter.ini
-%{mozappdir}/minidump-analyzer
-%{mozappdir}/Throbber-small.gif
-%{mozappdir}/browser/crashreporter-override.ini
-%endif
 %{mozappdir}/*.so
 %{mozappdir}/defaults/pref/channel-prefs.js
 %{mozappdir}/dependentlibs.list
@@ -1450,18 +1696,16 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{mozappdir}/plugin-container
 %{mozappdir}/gmp-clearkey
 %{mozappdir}/fonts/TwemojiMozilla.ttf
+%{mozappdir}/glxtest
+%{mozappdir}/vaapitest
+
 %if !%{?system_nss}
 %exclude %{mozappdir}/libnssckbi.so
-%endif
-%if %{build_with_asan}
-%{mozappdir}/llvm-symbolizer
 %endif
 
 %if 0%{?bundle_nss}
 %{mozappdir}/bundled/%{_lib}/libfreebl*
-%{mozappdir}/bundled/%{_lib}/libnss3*
-%{mozappdir}/bundled/%{_lib}/libnssdbm3*
-%{mozappdir}/bundled/%{_lib}/libnssutil3*
+%{mozappdir}/bundled/%{_lib}/libnss*
 %{mozappdir}/bundled/%{_lib}/libsmime3*
 %{mozappdir}/bundled/%{_lib}/libsoftokn*
 %{mozappdir}/bundled/%{_lib}/libssl3*
@@ -1473,34 +1717,23 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 #---------------------------------------------------------------------
 
 %changelog
-* Wed Sep 13 2023 Eike Rathke <erack@redhat.com> - 102.15.1-1
-- Update to 102.15.1
+* Fri Sep 29 2023 Eike Rathke <erack@redhat.com> - 115.3.1-1
+- Update to 115.3.1
 
-* Thu Aug 24 2023 Eike Rathke <erack@redhat.com> - 102.15.0-1
-- Update to 102.15.0 build2
+* Thu Sep 21 2023 Jan Horak <jhorak@redhat.com> - 115.3.0-1
+- Update to 115.3.0 ESR
 
-* Wed Aug 09 2023 Eike Rathke <erack@redhat.com> - 102.14.0-3
-- Bump NVR to rebuild
+* Mon Sep  4 2023 Jan Horak <jhorak@redhat.com> - 115.2.0-3
+- Update to 115.2.0 ESR
 
-* Wed Aug 09 2023 Jan Horak <jhorak@redhat.com> - 102.14.0-2
-- Rebuild due to rhbz#2228948
+* Wed Aug  2 2023 Jan Horak <jhorak@redhat.com> - 115.1.0-1
+- Update to 115.1.0 ESR
 
-* Tue Jul 25 2023 Eike Rathke <erack@redhat.com> - 102.14.0-1
-- Update to 102.14.0 build1
+* Mon Jul 17 2023 Jan Horak <jhorak@redhat.com> - 115.0.2-1
+- Update to 115.0.2 ESR
 
-* Fri Jun 30 2023 Eike Rathke <erack@redhat.com> - 102.13.0-2
-- Update to 102.13.0 build2
-
-* Thu Jun 29 2023 Eike Rathke <erack@redhat.com> - 102.13.0-1
-- Update to 102.13.0 build1
-
-* Wed May 31 2023 Eike Rathke <erack@redhat.com> - 102.12.0-1
-- Update to 102.12.0 build1
-
-* Tue May 23 2023 Anton Bobrov <abobrov@redhat.com> 102.11.0-2
-- Do not import cert to certdb on override exception:
-  rhbz#2118991
-  mzbz@1833330
+* Wed Jun 21 2023 Jan Horak <jhorak@redhat.com> - 115.0b8-1
+- Update to 115.0b8
 
 * Thu May 04 2023 Eike Rathke <erack@redhat.com> - 102.11.0-2
 - Update to 102.11.0 build2
